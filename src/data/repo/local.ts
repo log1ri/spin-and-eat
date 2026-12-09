@@ -26,6 +26,17 @@ function save(menus: Menu[]) {
   }
 }
 
+/** Pick history stays on the device (last 50) — used by both repos */
+export function logPickLocally(menu: Menu, by?: string) {
+  try {
+    const picks: unknown[] = JSON.parse(localStorage.getItem(PICKS_KEY) ?? '[]')
+    picks.push({ menuId: menu.id, menuName: menu.name, by: by ?? null, pickedAt: new Date().toISOString() })
+    localStorage.setItem(PICKS_KEY, JSON.stringify(picks.slice(-50)))
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Keeps the menu library on the device — used when Google Sheets env isn't set */
 export class LocalMenuRepo implements MenuRepo {
   readonly kind = 'local' as const
@@ -55,12 +66,6 @@ export class LocalMenuRepo implements MenuRepo {
   }
 
   async recordPick(menu: Menu, by?: string) {
-    try {
-      const picks: unknown[] = JSON.parse(localStorage.getItem(PICKS_KEY) ?? '[]')
-      picks.push({ menuId: menu.id, menuName: menu.name, by: by ?? null, pickedAt: new Date().toISOString() })
-      localStorage.setItem(PICKS_KEY, JSON.stringify(picks.slice(-50)))
-    } catch {
-      /* ignore */
-    }
+    logPickLocally(menu, by)
   }
 }

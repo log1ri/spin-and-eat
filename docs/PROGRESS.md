@@ -57,13 +57,19 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 - Cleanup: removed old dark-purple color tokens (`@theme` is fonts only), `.cta` `.btn-2` `.app-bg` `anim-glow` `DialogFullscreen` · toast now uses the library's paper colors
 - Docs and code comments translated to English
 
+**Security (branch `feat/read-only-sheet`)**
+- Google Sheet API is read-only: `Code.gs` has `@OnlyCurrentDoc`, only `GET ?action=menus`, no `doPost`, generic error text · no `VITE_SHEETS_SECRET` anymore (nothing secret in the bundle)
+- Shared menus are edited in the sheet; in the app everyone can add their own menus + pause any menu, saved on that device only (`HybridMenuRepo`) · own menus show a "เพิ่มเอง" pill and can be deleted, shared menus can't · pick history moved to the device's `localStorage`
+- Tested with a mock sheet + Playwright (402×874, 1280×800): add/pause survive reload, delete + undo on own menus, no delete on shared rows
+
 ## Not yet tested on a real device
 
 - [ ] Safari bar color while the library is open (solid `.sheet-statusbar`) — does it match the dimmed area
 - [ ] Swipe-to-delete smoothness on iPhone
 - [ ] Dragging the tonearm with a finger on iPhone (only tested with a mouse in Chromium)
 - [ ] "กำลังหยิบแผ่น…" state with a real Google Sheet (only tested with a fake sheet)
-- [ ] Connect a real Google Sheet (no `.env.local` yet, so the app uses the Local repo)
+- [ ] Connect a real Google Sheet (no `.env.local` yet, so the app uses the Local repo) — paste the new read-only `Code.gs`, check the consent screen asks for "this spreadsheet" only
+- [ ] iPhone: own menus / pauses after Safari's ~7-day storage cleanup (home-screen app should keep them)
 - [ ] Deploy to Cloudflare Pages → then add `og:url` + `og:image` (absolute URL, 1200×630 image) in `index.html`
 - [ ] Add to iPhone home screen: translucent status bar (`black-translucent`) doesn't cover content
 - [ ] Motion on iPhone: tracklist ripple + sliding highlight smooth on a real phone (only tested in Chromium)
@@ -75,7 +81,7 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 |---|---|---|
 | 8 | Shake the phone to randomize | iOS needs `DeviceMotionEvent.requestPermission()` from a tap |
 | 9 | Scratch the record to re-randomize | The tonearm drag part is done |
-| – | Avoid repeating what was just eaten (use `picks` history) | History is already logged |
+| – | Avoid repeating what was just eaten (use `picks` history) | History is logged per device (`spin-eat-picks-v1`) |
 | – | "What did we get lately" history page | Or a "recent picks" strip under the tracklist on the player (fills the gap when there are few tracks) |
 | – | "Skip" button at the end of each tracklist row to drop menus you don't want before randomizing | |
 | – | Curved tracklist, record speeding up/slowing down + label pattern, record flying back to the sleeve when returning to the picker | |

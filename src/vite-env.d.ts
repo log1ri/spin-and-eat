@@ -2,7 +2,6 @@
 
 interface ImportMetaEnv {
   readonly VITE_SHEETS_API_URL?: string
-  readonly VITE_SHEETS_SECRET?: string
 }
 
 interface ImportMeta {

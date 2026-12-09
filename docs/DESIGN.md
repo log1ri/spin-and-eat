@@ -106,9 +106,10 @@ Disabled buttons fade; press = Motion `whileTap` spring (`PressButton`); all hov
 ### 5.3 Menu library — `features/library/LibraryDialog.tsx`
 - **Mobile:** paper sheet slides up from the bottom, 28px top corners, grab handle, top gap `max(safe-area, 6dvh)`
 - **Desktop ≥880px:** full-height right panel, 440px wide, square corners, slides in from the right, no handle
-- Header: "คลังเมนู" (menu library) + "30 เมนู · พักไว้ 2 · แตะเพื่อพัก · ปัดซ้ายเพื่อลบ" (30 menus · 2 paused · tap to pause · swipe left to delete) (desktop: "คลิกเพื่อพัก · ชี้แล้วกดถังขยะเพื่อลบ" — click to pause · hover and click trash to delete) + close button (first focus)
+- Header: "คลังเมนู" (menu library) + "30 เมนู · พักไว้ 2 · แตะเพื่อพัก · ปัดซ้ายเพื่อลบ" (30 menus · 2 paused · tap to pause · swipe left to delete) (desktop: "คลิกเพื่อพัก · ชี้แล้วกดถังขยะเพื่อลบ" — click to pause · hover and click trash to delete) + close button (first focus) · with a sheet connected the delete part reads "ปัดซ้ายเพื่อลบเมนูที่เพิ่มเอง" (desktop: "ลบได้เฉพาะเมนูที่เพิ่มเอง")
 - Search → category chips → list grouped by category (group header = 44px cover + name + count) → add-menu bar at the bottom (name field + category Select + round + button)
 - **Row:** `01` + name (paused = faded .4 + the word "พัก" (paused)) + check button at the far right · tapping the whole row toggles paused/active
+- **Shared vs own menus** (sheet connected): shared menus (from the read-only sheet) can only be paused — on this device — no swipe, no red background, no trash (an empty 32px spacer keeps the tick column aligned) · menus added in the app get a "เพิ่มเอง" pill (1px ink-16% outline, so it reads quieter than the filled "พักอยู่" pill) and keep the full delete flow below
 - **Delete:**
   - Mobile: swipe left halfway = red "ลบ" (delete) button appears · swipe past 55% = delete immediately · while a delete button is open, tapping another row / scrolling just closes it (doesn't toggle pause)
   - Desktop: hovering a row reveals the trash icon (opacity 0 → .6)

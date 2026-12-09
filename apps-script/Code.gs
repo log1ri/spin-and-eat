@@ -1,27 +1,27 @@
+/** @OnlyCurrentDoc */
 /**
- * Spin & Eat — Google Sheets backend (Apps Script Web App)
+ * Spin & Eat — Google Sheets backend (Apps Script Web App) · READ-ONLY
+ *
+ * The web app can only READ the shared menu list. Shared menus are edited directly in this sheet
+ * (protected by Google login + version history); menus people add in the app stay on their own device.
+ * `@OnlyCurrentDoc` above → the script can only touch this one spreadsheet.
  *
  * Setup:
  *  1. Create a new Google Sheet → Extensions → Apps Script → paste this file
- *  2. Project Settings → Script properties → add SECRET = <the group's secret code>
- *  3. Run setup() once (creates the menus / picks tabs + sample menus)
- *  4. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone
- *  5. Put the resulting URL in the app's VITE_SHEETS_API_URL
+ *  2. Run setup() once (creates the menus tab + sample menus)
+ *  3. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone
+ *  4. Put the resulting URL in the app's VITE_SHEETS_API_URL
+ *  Keep the sheet itself private — share it (Editor) only with people who should edit the shared menus.
+ *
+ * Editing in the sheet: type a name + pick a cat in a new row (id / active / created_at are filled in
+ * automatically on the next read) · untick `active` to pause · delete the row to remove.
  *
  * API
- *  GET  ?action=menus                 → { ok, menus: Menu[] }
- *  GET  ?action=picks&limit=20        → { ok, picks: Pick[] }   (newest first)
- *  POST (Content-Type: text/plain, body = JSON)
- *       { secret, action: 'add',    name, cat }          → { ok, menu }
- *       { secret, action: 'update', id, patch: { name?, cat?, active? } } → { ok }
- *       { secret, action: 'remove', id }                  → { ok }
- *       { secret, action: 'pick',   menuId, menuName, by? } → { ok }
+ *  GET ?action=menus → { ok, menus: Menu[] }
  */
 
 const SHEET_MENUS = 'menus';
-const SHEET_PICKS = 'picks';
 const MENU_HEADERS = ['id', 'name', 'cat', 'active', 'created_at'];
-const PICK_HEADERS = ['id', 'menu_id', 'menu_name', 'picked_by', 'picked_at'];
 const CATS = ['rice', 'noodle', 'soup', 'isan', 'sweet'];
 
 function json_(obj) {
@@ -78,109 +78,18 @@ function readMenus_() {
   }));
 }
 
-function readPicks_(limit) {
-  return rows_(SHEET_PICKS)
-    .map((p) => ({
-      id: String(p.id),
-      menuId: String(p.menu_id),
-      menuName: String(p.menu_name),
-      by: p.picked_by ? String(p.picked_by) : null,
-      pickedAt: new Date(p.picked_at).toISOString(),
-    }))
-    .reverse()
-    .slice(0, limit);
-}
-
-function findRow_(sh, id) {
-  const ids = sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues();
-  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
-  return -1;
-}
-
-function validName_(name) {
-  const n = String(name || '').trim();
-  if (!n || n.length > 80) throw new Error('invalid name');
-  return n;
-}
-
-function validCat_(cat) {
-  if (CATS.indexOf(cat) < 0) throw new Error('invalid cat');
-  return cat;
-}
-
 function doGet(e) {
   try {
-    const action = (e.parameter && e.parameter.action) || 'menus';
+    const action = (e && e.parameter && e.parameter.action) || 'menus';
     if (action === 'menus') return json_({ ok: true, menus: readMenus_() });
-    if (action === 'picks') return json_({ ok: true, picks: readPicks_(Number(e.parameter.limit || 20)) });
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
-    return json_({ ok: false, error: String(err.message || err) });
+    console.error(err); // details stay in the Apps Script log, not in the public response
+    return json_({ ok: false, error: 'server error' });
   }
 }
 
-function doPost(e) {
-  let body;
-  try {
-    body = JSON.parse(e.postData.contents);
-  } catch (err) {
-    return json_({ ok: false, error: 'bad json' });
-  }
-  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
-  if (!secret || body.secret !== secret) return json_({ ok: false, error: 'forbidden' });
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    switch (body.action) {
-      case 'add': {
-        const menu = {
-          id: Utilities.getUuid(),
-          name: validName_(body.name),
-          cat: validCat_(body.cat),
-          active: true,
-          createdAt: new Date().toISOString(),
-        };
-        sheet_(SHEET_MENUS).appendRow([menu.id, menu.name, menu.cat, true, new Date()]);
-        return json_({ ok: true, menu: menu });
-      }
-      case 'update': {
-        const sh = sheet_(SHEET_MENUS);
-        const row = findRow_(sh, body.id);
-        if (row < 0) return json_({ ok: false, error: 'not found' });
-        const p = body.patch || {};
-        if (p.name !== undefined) sh.getRange(row, 2).setValue(validName_(p.name));
-        if (p.cat !== undefined) sh.getRange(row, 3).setValue(validCat_(p.cat));
-        if (p.active !== undefined) sh.getRange(row, 4).setValue(!!p.active);
-        return json_({ ok: true });
-      }
-      case 'remove': {
-        const sh = sheet_(SHEET_MENUS);
-        const row = findRow_(sh, body.id);
-        if (row > 0) sh.deleteRow(row);
-        return json_({ ok: true });
-      }
-      case 'pick': {
-        sheet_(SHEET_PICKS).appendRow([
-          Utilities.getUuid(),
-          String(body.menuId || ''),
-          validName_(body.menuName),
-          body.by ? String(body.by).slice(0, 40) : '',
-          new Date(),
-        ]);
-        return json_({ ok: true });
-      }
-      default:
-        return json_({ ok: false, error: 'unknown action' });
-    }
-  } catch (err) {
-    return json_({ ok: false, error: String(err.message || err) });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/** Run once at install: create tabs + headers + sample menus */
+/** Run once at install: create the menus tab + headers + sample menus */
 function setup() {
   const ss = SpreadsheetApp.getActive();
   let menus = ss.getSheetByName(SHEET_MENUS);
@@ -204,11 +113,5 @@ function setup() {
     // category dropdown
     const rule = SpreadsheetApp.newDataValidation().requireValueInList(CATS, true).build();
     menus.getRange(2, 3, 500, 1).setDataValidation(rule);
-  }
-  let picks = ss.getSheetByName(SHEET_PICKS);
-  if (!picks) picks = ss.insertSheet(SHEET_PICKS);
-  if (picks.getLastRow() === 0) {
-    picks.appendRow(PICK_HEADERS);
-    picks.setFrozenRows(1);
   }
 }

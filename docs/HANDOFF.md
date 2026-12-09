@@ -24,9 +24,9 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 - **Radix** (shadcn/ui style): Dialog (menu library), Select · **sonner** — toasts
 - **Motion** (`motion/react`) — player entrance stagger (`components/Rise.tsx`) + tracklist ripple / sliding highlight · use `m.*` components (not `motion.*`): `<LazyMotion strict>` in `providers.tsx` loads `lib/motionFeatures.ts` (domMax) as a separate ~27KB gz chunk after first paint
 - Sound is synthesized with **Web Audio** (no library)
-- Deploy: **Cloudflare Pages** (static) · env: `VITE_SHEETS_API_URL`, `VITE_SHEETS_SECRET`
+- Deploy: **Cloudflare Pages** (static) · env: `VITE_SHEETS_API_URL`
 
-> `VITE_SHEETS_SECRET` ships in the client bundle — it's just a "group code" against random calls, not real security (acceptable for this app)
+> The Sheets API is **read-only** on purpose (no write endpoint, no secret in the bundle). Shared menus are edited in the sheet behind Google login; everything done in the app stays on the device
 
 ---
 
@@ -42,7 +42,7 @@ src/
   store/ui.ts                    zustand: screen, crateIdx, chosen/flipping, cat, phase, arm, album, rec, flight, manageOpen, soundOn
   data/albums.ts                 meta for 6 records (colors, cover art, stage)
   data/seed.ts                   30 sample menus
-  data/repo/{types,sheets,local,index}.ts   MenuRepo + 2 implementations (chosen by env)
+  data/repo/{types,sheets,hybrid,local,index}.ts   MenuRepo: Hybrid (sheet read-only + device) or Local (chosen by env)
   data/queries.ts                useMenus / useAddMenu / useUpdateMenu / useRemoveMenu / recordPick + localStorage cache
   lib/audio.ts                   all sound
   lib/geometry.ts                track ring radii + tonearm angles
@@ -76,7 +76,7 @@ src/
 1. `drop`: old record exits left 380ms → draw 8 new tracks (`albumNo` +1) → new record enters from the right 420ms
 2. **cue:** arm moves to the outer edge .45s → `needleDrop`
 3. **search 3.6s** (reduced motion 1.2s): `rad = mid + amp·sin(2π·3p)`, `mid = r0 + (target-r0)·ease(p)` (`r0 = OUT-1`, or where the arm was dropped), `amp = 34·(1-p)^1.6` → crossing a track ring plays `tick`, the tracklist highlights along
-4. **playing:** `song(cat)` + menu name appears → `recordPick(menu)` fire-and-forget
+4. **playing:** `song(cat)` + menu name appears → `recordPick(menu)` → device `localStorage` (`spin-eat-picks-v1`, last 50)
 - `switchAlbum(±1)`: switch to the neighboring album inside the player (exit ∓360px, enter from ±360px) without dropping the needle
 - Arm drag: `grabArm` → `dragArm(deg)` → `releaseArm(deg)` — released over the grooves runs `runSearch(from)`, otherwise the arm returns to rest
 
@@ -101,10 +101,9 @@ Inverse for dragging: `angleTo(x, y)` (pointer → arm angle), `needleDist(deg)`
 ## 5. Data (Google Sheets)
 
 **Tab `menus`:** `id | name | cat | active | created_at` (cat ∈ rice, noodle, soup, isan, sweet)
-**Tab `picks`:** `id | menu_id | menu_name | picked_by | picked_at` (the app no longer sends `picked_by`)
-Group members can edit the sheet directly (new rows without an id get one automatically)
+Shared menus are edited directly in the sheet (new rows without an id get one automatically on the next read) · an older install may still have a `picks` tab — no longer used
 
-API: see the header of `apps-script/Code.gs` · GET `?action=menus` · **POST uses `Content-Type: text/plain`** (avoids the CORS preflight) with a JSON body
+API (read-only): `GET ?action=menus` → `{ ok, menus }` · see the header of `apps-script/Code.gs` · `@OnlyCurrentDoc` · no `doPost`
 
 ```ts
 interface MenuRepo {
@@ -116,7 +115,9 @@ interface MenuRepo {
 }
 ```
 
-- `SheetsMenuRepo` when `VITE_SHEETS_API_URL` is set, otherwise `LocalMenuRepo` (localStorage + sample menus)
+- `HybridMenuRepo` when `VITE_SHEETS_API_URL` is set, otherwise `LocalMenuRepo` (localStorage + sample menus)
+  - `list()` = shared menus from the sheet (`fetchSharedMenus`) with this device's pauses applied (`spin-eat-paused-v1`, ids) + own menus (`spin-eat-mine-v1`, `mine: true`)
+  - `add` → own menus · `update` → own menu, or pause/resume a shared one locally · `remove` → own menus only (throws for shared; the UI hides delete for them)
 - TanStack Query: `staleTime` 30s, refetch on focus, retry 2 · every mutation is optimistic + rollback + toast
 - Menus are cached in localStorage (`spin-eat-cache-v1`) as `initialData` → the app shows data instantly, then syncs
   - No cache (first visit / private mode) → the album picker shows the waiting / failed state (see DESIGN 5.1)

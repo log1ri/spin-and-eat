@@ -18,24 +18,28 @@ Without env vars the app uses `LocalMenuRepo` (stores the menu library in that d
 ## Google Sheet setup (shared menu library)
 
 1. Create a new Google Sheet → **Extensions → Apps Script** and paste the code from [`apps-script/Code.gs`](apps-script/Code.gs)
-2. **Project Settings → Script properties** → add `SECRET` = a group code (any value you like)
-3. In the editor, select the `setup` function and click **Run** once (it will ask for permissions). This creates the `menus` and `picks` tabs with sample menus
-4. **Deploy → New deployment → Web app**
+2. In the editor, select the `setup` function and click **Run** once (it asks for permission to this one spreadsheet only). This creates the `menus` tab with sample menus
+3. **Deploy → New deployment → Web app**
    - Execute as: **Me**
    - Who has access: **Anyone**
-5. Copy the URL ending in `/exec` and create `.env.local`
+4. Copy the URL ending in `/exec` and create `.env.local`
 
    ```bash
    cp .env.example .env.local
    # VITE_SHEETS_API_URL=https://script.google.com/macros/s/XXXX/exec
-   # VITE_SHEETS_SECRET=<the same group code as step 2>
    ```
 
 > If you edit `Code.gs` later, you must **Deploy → Manage deployments → Edit → New version** for the existing URL to pick up the new code
 
-**Editing the sheet directly works:** type a menu name in the `name` column and pick a `cat` (rice, noodle, soup, isan, sweet), leaving `id` blank. The app fills in `id` and sets `active` the next time it loads. Unticking the `active` checkbox pauses that menu.
+**Shared menus are edited in the sheet:** type a menu name in the `name` column and pick a `cat` (rice, noodle, soup, isan, sweet), leaving `id` blank. The app fills in `id` and sets `active` the next time it loads. Untick `active` to pause a menu for everyone, delete the row to remove it.
 
-**Security:** `VITE_SHEETS_SECRET` is built into the client bundle. It's just a "group code" to stop random API calls, not real security — acceptable for an app at this level.
+**Menus added in the app stay on that device.** Anyone can add their own menus and pause any menu in the app, but it's saved in that browser's `localStorage` only — it never reaches the sheet. Own menus show a "เพิ่มเอง" pill and can be deleted; shared menus can only be paused (on that device).
+
+**Security**
+- The Apps Script API is **read-only** (`GET ?action=menus` only) — there is no write endpoint and no secret in the client bundle, so visitors can't change the shared menus
+- `@OnlyCurrentDoc` → the script can only access this one spreadsheet, not the rest of the owner's Drive
+- Keep the sheet itself private; share it (Editor) only with people who should edit the shared menus. Undo mistakes with **File → Version history**
+- iPhone Safari may clear `localStorage` if the site isn't opened for ~7 days (unless it's added to the home screen) → own menus and pauses can be lost; shared menus are unaffected
 
 ## Deploying to Cloudflare Pages
 
@@ -44,7 +48,7 @@ Without env vars the app uses `LocalMenuRepo` (stores the menu library in that d
    - Framework preset: **None** (or Vite)
    - Build command: `bun run build`
    - Build output directory: `dist`
-3. **Environment variables** (Production and Preview): `VITE_SHEETS_API_URL`, `VITE_SHEETS_SECRET`
+3. **Environment variables** (Production and Preview): `VITE_SHEETS_API_URL`
 4. Click Deploy (env values are baked in at build time — redeploy after changing them)
 
 Using the CLI instead: `bun run build && bunx wrangler pages deploy dist --project-name spin-and-eat`
@@ -78,8 +82,8 @@ src/
 
 ## Behavior worth knowing
 
-- **Randomizing happens entirely on the client**; the result is then logged to the `picks` tab fire-and-forget
-- **Optimistic updates:** add/pause/delete show instantly. If the server fails (after 1 retry) the change rolls back with a toast
+- **Randomizing happens entirely on the client**; the result is logged to the device's `localStorage` (last 50 picks)
+- **Optimistic updates:** add/pause/delete show instantly (they're all local now); if one fails the change rolls back with a toast
 - **Deleting a menu** (swipe left on mobile / trash icon on desktop) hides it for 5 seconds before actually deleting. "เลิกทำ" (Undo) puts it back in place with the same id. Closing the library while waiting deletes immediately
 - The latest list is cached in `localStorage` so the app shows data instantly. Data refreshes when older than 30 seconds or when the tab regains focus
   - With no cache yet (first visit / private mode) the album picker shows "กำลังหยิบแผ่น…" (fetching records…), and a "ลองใหม่" (Retry) button if loading fails

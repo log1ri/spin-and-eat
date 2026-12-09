@@ -6,6 +6,7 @@ import { Dialog, DialogClose, DialogDescription, DialogSheet, DialogTitle } from
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ALBUMS, CATS, metaOf, type AlbumKey, type Cat } from '@/data/albums'
 import { isPending, useAddMenu, useMenus, useRemoveMenu, useUpdateMenu } from '@/data/queries'
+import { repo } from '@/data/repo'
 import type { Menu } from '@/data/repo'
 import { useUi } from '@/store/ui'
 
@@ -151,8 +152,18 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
           <DialogTitle className="m-0 text-[22px] font-semibold">คลังเมนู</DialogTitle>
           <DialogDescription className="m-0 text-[13px] opacity-55">
             {menus.length} เมนู{pausedCount ? ` · พักไว้ ${pausedCount}` : ''}
-            <span className="hint-touch"> · แตะเพื่อพัก · ปัดซ้ายเพื่อลบ</span>
-            <span className="hint-mouse"> · คลิกเพื่อพัก · ชี้แล้วกดถังขยะเพื่อลบ</span>
+            {SHARED ? (
+              // shared menus come from the sheet (read-only) → only menus added on this device can be deleted
+              <>
+                <span className="hint-touch"> · แตะเพื่อพัก · ปัดซ้ายเพื่อลบเมนูที่เพิ่มเอง</span>
+                <span className="hint-mouse"> · คลิกเพื่อพัก · ลบได้เฉพาะเมนูที่เพิ่มเอง</span>
+              </>
+            ) : (
+              <>
+                <span className="hint-touch"> · แตะเพื่อพัก · ปัดซ้ายเพื่อลบ</span>
+                <span className="hint-mouse"> · คลิกเพื่อพัก · ชี้แล้วกดถังขยะเพื่อลบ</span>
+              </>
+            )}
           </DialogDescription>
         </div>
         <DialogClose asChild>
@@ -335,6 +346,9 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
   )
 }
 
+/** Shared menus come read-only from the Google Sheet; only menus added on this device (`mine`) can be deleted */
+const SHARED = repo.kind === 'sheets'
+
 /** Swipe distance that keeps the delete button open (px) */
 const REVEAL = 84
 
@@ -353,12 +367,13 @@ function TrackRow(props: {
 }) {
   const { n, menu: m, swiped, othersSwiped, onSwipe, onToggle, onRemove } = props
   const pending = isPending(m)
+  const deletable = !SHARED || !!m.mine
   const [drag, setDrag] = useState<number | null>(null)
   const g = useRef<{ x: number; y: number; base: number; dir: 'h' | 'v' | null; w: number } | null>(null)
   const moved = useRef(false)
 
   const onPointerDown = (e: PointerEvent<HTMLLIElement>) => {
-    if (e.pointerType === 'mouse' || pending) return
+    if (e.pointerType === 'mouse' || pending || !deletable) return
     g.current = { x: e.clientX, y: e.clientY, base: swiped ? -REVEAL : 0, dir: null, w: e.currentTarget.offsetWidth }
     moved.current = false
   }
@@ -410,6 +425,7 @@ function TrackRow(props: {
       }}
     >
       {/* Behind the row: red background + "ลบ" (delete) button (visible when swiping left) */}
+      {deletable && (
       <div aria-hidden={!swiped} className="absolute inset-0 flex justify-end bg-[#E5484D]">
         <button
           type="button"
@@ -421,6 +437,7 @@ function TrackRow(props: {
           ลบ
         </button>
       </div>
+      )}
       <div
         className="relative flex items-center bg-[var(--stage)]"
         style={{
@@ -447,13 +464,19 @@ function TrackRow(props: {
             {m.name}
           </span>
           {pending && <span className="flex-none text-[11px] opacity-50">กำลังบันทึก…</span>}
+          {SHARED && m.mine && (
+            <span className="flex-none rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ boxShadow: 'inset 0 0 0 1px rgba(23,20,28,0.16)' }}>
+              เพิ่มเอง
+            </span>
+          )}
           {!m.active && (
             <span className="flex-none rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'rgba(23,20,28,0.08)' }}>
               พักอยู่
             </span>
           )}
         </button>
-        {/* Desktop: trash appears on row hover (or keyboard focus) */}
+        {/* Desktop: trash appears on row hover (or keyboard focus) · shared menus: no trash, keeps the row width */}
+        {deletable ? (
         <button
           type="button"
           onClick={onRemove}
@@ -463,6 +486,9 @@ function TrackRow(props: {
         >
           <TrashIcon />
         </button>
+        ) : (
+          <span aria-hidden="true" className="row-trash-space size-8 flex-none" />
+        )}
         <button
           type="button"
           tabIndex={-1}

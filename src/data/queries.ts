@@ -100,7 +100,14 @@ export function useAddMenu() {
       return menu
     },
     apply: (menus, v) => {
-      const item: Menu = { id: v.tmpId, name: v.name, cat: v.cat, active: v.active ?? true, createdAt: new Date().toISOString() }
+      const item: Menu = {
+        id: v.tmpId,
+        name: v.name,
+        cat: v.cat,
+        active: v.active ?? true,
+        createdAt: new Date().toISOString(),
+        ...(repo.kind === 'sheets' && { mine: true }),
+      }
       const next = menus.slice()
       next.splice(v.index ?? next.length, 0, item)
       return next

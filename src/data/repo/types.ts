@@ -6,6 +6,8 @@ export interface Menu {
   cat: Cat
   active: boolean
   createdAt: string | null
+  /** Added on this device (kept in localStorage, not in the shared sheet) — only set by HybridMenuRepo */
+  mine?: boolean
 }
 
 export type MenuPatch = Partial<Pick<Menu, 'name' | 'cat' | 'active'>>

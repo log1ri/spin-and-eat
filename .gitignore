@@ -31,3 +31,15 @@ Thumbs.db
 
 # Claude Code per-user settings (shared .claude/ files can still be committed)
 .claude/settings.local.json
+
+# Firebase emulator / CLI logs + exported emulator data (--export-on-exit)
+firebase-debug.log
+firestore-debug.log
+.firebase/
+emulator-data/
+
+# Playwright output (if tests are added to the repo)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/

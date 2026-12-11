@@ -1,13 +1,21 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { LazyMotion, MotionConfig } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Toaster } from 'sonner'
-import { createQueryClient } from '@/data/queries'
+import { createQueryClient, menusKey } from '@/data/queries'
+import { initAdmin, useAdmin } from '@/store/admin'
 
 const loadMotion = () => import('@/lib/motionFeatures').then((m) => m.default)
 
 export function Providers({ children }: { children: ReactNode }) {
   const [qc] = useState(createQueryClient)
+  // Admin mode (secret admin path): becoming / leaving admin changes what the list shows → refetch
+  useEffect(() => {
+    void initAdmin()
+    return useAdmin.subscribe((s, prev) => {
+      if ((s.status === 'admin') !== (prev.status === 'admin')) void qc.invalidateQueries({ queryKey: menusKey })
+    })
+  }, [qc])
   return (
     <QueryClientProvider client={qc}>
       {/* reduced motion → Motion drops transforms/layout animation, keeps opacity fades ·

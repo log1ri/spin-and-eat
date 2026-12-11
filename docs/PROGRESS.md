@@ -4,14 +4,14 @@
 
 ## Goal
 
-A mobile web app for a group of friends to **pick what to eat, playfully, with a vinyl-record theme**, using a shared menu library on Google Sheets.
+A mobile web app for a group of friends to **pick what to eat, playfully, with a vinyl-record theme**, using a shared menu library on Firebase (Firestore).
 It must feel smooth, look good, and be instantly understandable on iPhone Safari without explanation.
 
 ## Done
 
 **Foundation**
 - Bun + Vite + React 18 + TS strict + Tailwind v4 + Zustand + TanStack Query + Radix + sonner
-- `MenuRepo`: Google Sheets (Apps Script) + Local fallback · everything optimistic + rollback/toast
+- `MenuRepo`: Firebase (Firestore shared list + device) + Local fallback · everything optimistic + rollback/toast
 - Menus cached in `localStorage` → instant on the next visit
 
 **Album picker**
@@ -57,13 +57,29 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 - Cleanup: removed old dark-purple color tokens (`@theme` is fonts only), `.cta` `.btn-2` `.app-bg` `anim-glow` `DialogFullscreen` · toast now uses the library's paper colors
 - Docs and code comments translated to English
 
+**Backend → Firebase (branch `feat/firebase`, built on `feat/read-only-sheet`)**
+- Google Sheet / Apps Script removed. Shared menus live in one Firestore document `menus/shared`; `firestore.rules`: anyone reads, only `admins/{uid}` can write
+- Admin mode via a secret path (`ADMIN_PATH` in .env, not in the repo; the bundle holds only its SHA-256; unset = no entrance) · × on the strip leaves admin mode without signing in → admin strip in the library → Google sign-in (popup) → admin edits the shared list in the app (add / pause / delete for everyone, with the same undo) · first admin sign-in seeds the 30 sample menus
+- Visitors: add own menus + pause any menu on their device only (`HybridMenuRepo`), "เพิ่มเอง" pill, can't delete shared menus · pick history on the device
+- Firestore Lite and Auth load as separate chunks; Auth only in admin mode
+- Tested on the Firebase Emulator Suite + Playwright (402×874, 1280×800): admin add/pause/delete reach a second visitor, non-admin account is signed out back to the normal app (notice "บัญชีนี้ไม่มีสิทธิ์แอดมิน"), anonymous REST write → 403, visitor adds never reach Firestore
+
+**Notice bar + icons (2026-12-11)**
+- Library notice redesigned from the user's references (Dribbble "Toast UI Components" + shadcn toast): dark card, icon ring, bold title + detail line, outlined "เลิกทำ", ×, time-left line along the bottom edge · near-monochrome (red only for errors)
+- All icons → Lucide (`lucide-react`) · animated ones adapted from lucide-animated (MIT) play on press / hover, notice icons on appear, the library tick only on the tapped row · main bundle +~1.3KB gzip
+
 ## Not yet tested on a real device
 
 - [ ] Safari bar color while the library is open (solid `.sheet-statusbar`) — does it match the dimmed area
 - [ ] Swipe-to-delete smoothness on iPhone
 - [ ] Dragging the tonearm with a finger on iPhone (only tested with a mouse in Chromium)
-- [ ] "กำลังหยิบแผ่น…" state with a real Google Sheet (only tested with a fake sheet)
-- [ ] Connect a real Google Sheet (no `.env.local` yet, so the app uses the Local repo)
+- [ ] "กำลังหยิบแผ่น…" state with real Firestore (only tested with the emulator)
+- [x] Real Firebase project connected (Firestore `asia-southeast3` Bangkok, rules published, Google sign-in, admin set up) — 30 sample menus seeded, anonymous write → 403 (2026-12-11)
+- [x] Commit `feat/firebase` (local, not pushed)
+- [ ] Deploy to Cloudflare Pages + add the `*.pages.dev` domain to Firebase Authorized domains
+- [ ] Google sign-in popup on iPhone Safari (secret admin path) — only tested with the emulator in Chromium
+- [ ] Icon animations on iPhone (press-triggered; only tested in Chromium)
+- [ ] iPhone: own menus / pauses after Safari's ~7-day storage cleanup (home-screen app should keep them)
 - [ ] Deploy to Cloudflare Pages → then add `og:url` + `og:image` (absolute URL, 1200×630 image) in `index.html`
 - [ ] Add to iPhone home screen: translucent status bar (`black-translucent`) doesn't cover content
 - [ ] Motion on iPhone: tracklist ripple + sliding highlight smooth on a real phone (only tested in Chromium)
@@ -75,7 +91,7 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 |---|---|---|
 | 8 | Shake the phone to randomize | iOS needs `DeviceMotionEvent.requestPermission()` from a tap |
 | 9 | Scratch the record to re-randomize | The tonearm drag part is done |
-| – | Avoid repeating what was just eaten (use `picks` history) | History is already logged |
+| – | Avoid repeating what was just eaten (use `picks` history) | History is logged per device (`spin-eat-picks-v1`) |
 | – | "What did we get lately" history page | Or a "recent picks" strip under the tracklist on the player (fills the gap when there are few tracks) |
 | – | "Skip" button at the end of each tracklist row to drop menus you don't want before randomizing | |
 | – | Curved tracklist, record speeding up/slowing down + label pattern, record flying back to the sleeve when returning to the picker | |

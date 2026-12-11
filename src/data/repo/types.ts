@@ -6,12 +6,14 @@ export interface Menu {
   cat: Cat
   active: boolean
   createdAt: string | null
+  /** Added on this device (kept in localStorage, not in the shared list) — only set by HybridMenuRepo */
+  mine?: boolean
 }
 
 export type MenuPatch = Partial<Pick<Menu, 'name' | 'cat' | 'active'>>
 
 export interface MenuRepo {
-  readonly kind: 'sheets' | 'local'
+  readonly kind: 'shared' | 'local'
   list(): Promise<Menu[]>
   add(input: { name: string; cat: Cat }): Promise<Menu>
   update(id: string, patch: MenuPatch): Promise<void>

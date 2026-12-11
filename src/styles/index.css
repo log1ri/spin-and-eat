@@ -211,3 +211,48 @@ input[type='search']::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* Library notice bar: time-left line (LibraryDialog) — duration set inline per notice */
+.notice-timer {
+  transform-origin: left;
+  animation: notice-timer linear forwards;
+}
+@keyframes notice-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Animated icons (animated-icons.tsx): stroke draw-in on replay — paths carry pathLength="1" */
+.icon-draw path {
+  stroke-dasharray: 1;
+  animation: icon-draw 0.35s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+.icon-pop {
+  animation: icon-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes icon-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes icon-pop {
+  from {
+    transform: scale(0.5);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-draw path,
+  .icon-pop {
+    animation: none;
+  }
+}

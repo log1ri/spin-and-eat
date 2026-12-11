@@ -1,12 +1,12 @@
 # Spin & Eat — Technical spec
 
-A mobile web app for **picking what to eat with a vinyl-record theme**, shared by a group (common menu library on Google Sheets).
+A mobile web app for **picking what to eat with a vinyl-record theme**, shared by a group (common menu library on Firebase Firestore).
 
 | To read about | File |
 |---|---|
 | Look, colors, type, components, motion and design rationale | [`DESIGN.md`](DESIGN.md) |
 | What's done, what's open, next ideas | [`PROGRESS.md`](PROGRESS.md) |
-| Install, Google Sheet setup and deploy | [`../README.md`](../README.md) |
+| Install, Firebase setup and deploy | [`../README.md`](../README.md) |
 | This file | stack, code layout, randomizer mechanics, data |
 
 > History: the project started from the prototype `spin-and-eat-handoff/design/prototype.dc.html` (outside the repo, not committed), which had a dark-purple theme + horizontal coverflow.
@@ -24,16 +24,16 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 - **Radix** (shadcn/ui style): Dialog (menu library), Select · **sonner** — toasts
 - **Motion** (`motion/react`) — player entrance stagger (`components/Rise.tsx`) + tracklist ripple / sliding highlight · use `m.*` components (not `motion.*`): `<LazyMotion strict>` in `providers.tsx` loads `lib/motionFeatures.ts` (domMax) as a separate ~27KB gz chunk after first paint
 - Sound is synthesized with **Web Audio** (no library)
-- Deploy: **Cloudflare Pages** (static) · env: `VITE_SHEETS_API_URL`
+- Deploy: **Cloudflare Pages** (static) · env: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (+ `VITE_FIREBASE_EMULATOR=1` for local tests)
 
-> The Sheets API is **read-only** on purpose (no write endpoint, no secret in the bundle). Shared menus are edited in the sheet behind Google login; everything done in the app stays on the device
+> Firebase web config is public by design; only `firestore.rules` protects data — anyone reads `menus/shared`, only admins (`admins/{uid}` exists) write it. Visitors' changes stay on their device
 
 ---
 
 ## 2. Code layout
 
 ```
-apps-script/Code.gs              Google Sheets backend
+firestore.rules · firebase.json  Firestore rules + emulator ports (firestore 8080, auth 9099)
 index.html                       boot script paints the background for the last album before the app loads
 src/
   main.tsx                       mount + (dev) reload when restored from bfcache
@@ -42,7 +42,9 @@ src/
   store/ui.ts                    zustand: screen, crateIdx, chosen/flipping, cat, phase, arm, album, rec, flight, manageOpen, soundOn
   data/albums.ts                 meta for 6 records (colors, cover art, stage)
   data/seed.ts                   30 sample menus
-  data/repo/{types,sheets,hybrid,local,index}.ts   MenuRepo: Hybrid (sheet read-only + device) or Local (chosen by env)
+  data/firebase.ts               lazy Firebase init: Firestore Lite chunk (reads) · Auth chunk (admin mode only) · emulator switch
+  data/repo/{types,shared-firestore,hybrid,local,index}.ts   MenuRepo: Hybrid (Firestore shared list + device) or Local (chosen by env)
+  store/admin.ts                 admin mode (secret path `ADMIN_PATH` — only its SHA-256 is in the bundle (vite.config.ts `define`)), Google sign-in popup, admin check (admins/{uid})
   data/queries.ts                useMenus / useAddMenu / useUpdateMenu / useRemoveMenu / recordPick + localStorage cache
   lib/audio.ts                   all sound
   lib/geometry.ts                track ring radii + tonearm angles
@@ -98,12 +100,11 @@ Inverse for dragging: `angleTo(x, y)` (pointer → arm angle), `needleDist(deg)`
 
 ---
 
-## 5. Data (Google Sheets)
+## 5. Data (Firebase)
 
-**Tab `menus`:** `id | name | cat | active | created_at` (cat ∈ rice, noodle, soup, isan, sweet)
-Shared menus are edited directly in the sheet (new rows without an id get one automatically on the next read) · an older install may still have a `picks` tab — no longer used
-
-API (read-only): `GET ?action=menus` → `{ ok, menus }` · see the header of `apps-script/Code.gs` · `@OnlyCurrentDoc` · no `doPost`
+**Firestore `menus/shared`** (one document → one read per app open): `{ items: { [id]: { name, cat, active, createdAt } } }` (cat ∈ rice, noodle, soup, isan, sweet) · ids `s…` · sorted by `createdAt` (sample menus get increasing timestamps)
+**Firestore `admins/{uid}`**: exists = that Google account is an admin · created by hand in the console
+Admin writes use field paths (`items.<id>`, `items.<id>.active`, `deleteField()`) → no read-modify-write races · first admin sign-in seeds the 30 sample menus if the document doesn't exist
 
 ```ts
 interface MenuRepo {
@@ -111,13 +112,14 @@ interface MenuRepo {
   add(input: { name: string; cat: Cat }): Promise<Menu>
   update(id: string, patch: Partial<Pick<Menu, 'name' | 'cat' | 'active'>>): Promise<void>
   remove(id: string): Promise<void>
-  recordPick(menu: Menu, by?: string): Promise<void>
+  recordPick(menu: Menu, by?: string): Promise<void>  // → device localStorage
 }
 ```
 
-- `HybridMenuRepo` when `VITE_SHEETS_API_URL` is set, otherwise `LocalMenuRepo` (localStorage + sample menus)
-  - `list()` = shared menus from the sheet (`fetchSharedMenus`) with this device's pauses applied (`spin-eat-paused-v1`, ids) + own menus (`spin-eat-mine-v1`, `mine: true`)
-  - `add` → own menus · `update` → own menu, or pause/resume a shared one locally · `remove` → own menus only (throws for shared; the UI hides delete for them)
+- `HybridMenuRepo(firestoreShared, isAdminNow)` when the Firebase env is set, otherwise `LocalMenuRepo` (localStorage + sample menus)
+  - visitor: `list()` = shared menus with this device's pauses applied (`spin-eat-paused-v1`, ids) + own menus (`spin-eat-mine-v1`, `mine: true`) · `add` → own · `update` → own menu, or pause/resume a shared one locally · `remove` → own only (throws for shared; the UI hides delete)
+  - admin (`useAdmin` status `admin`): `list()` = shared as stored + own · `add` / `update` / `remove` on shared go to Firestore (for everyone) · own local menus still work
+  - becoming / leaving admin → `invalidateQueries(menusKey)` (providers.tsx)
 - TanStack Query: `staleTime` 30s, refetch on focus, retry 2 · every mutation is optimistic + rollback + toast
 - Menus are cached in localStorage (`spin-eat-cache-v1`) as `initialData` → the app shows data instantly, then syncs
   - No cache (first visit / private mode) → the album picker shows the waiting / failed state (see DESIGN 5.1)
@@ -130,10 +132,12 @@ interface MenuRepo {
 - [x] `bun install && bun run dev` works out of the box without env
 - [x] Works at every size in section 4 with nothing overflowing/overlapping; bottom buttons stay on screen
 - [x] Add/pause/delete/undo work (optimistic)
-- [ ] Sync with a real Google Sheet — not connected yet
+- [ ] Connect a real Firebase project — not created yet (README → Firebase setup)
 - [x] Sound works after first tap, mute button, respects `prefers-reduced-motion`
 - [x] Real buttons, aria-labels on icon buttons, keyboard usable
-- [x] `bun run build` passes, README covers Google Sheet setup + deploy
+- [x] `bun run build` passes, README covers Firebase setup + deploy
 - [ ] Fully tested on a real iPhone (see PROGRESS)
 
 **Later:** realtime so everyone sees the record spin together (Supabase), budget/prices, avoid repeats across days
+
+- Icons: `lucide-react` + adapted lucide-animated icons (`src/components/animated-icons.tsx`) — see DESIGN.md "Icons"

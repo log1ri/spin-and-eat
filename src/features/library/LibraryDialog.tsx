@@ -1,16 +1,31 @@
 import { AnimatePresence, m as M } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent } from 'react'
 import { PressButton } from '@/components/PressButton'
+import { LockAnim, PauseAnim, PlayAnim, PlusAnim, UndoAnim } from '@/components/animated-icons'
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon, TrashIcon } from '@/components/icons'
 import { Dialog, DialogClose, DialogDescription, DialogSheet, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ALBUMS, CATS, metaOf, type AlbumKey, type Cat } from '@/data/albums'
 import { isPending, useAddMenu, useMenus, useRemoveMenu, useUpdateMenu } from '@/data/queries'
 import { repo } from '@/data/repo'
+import { useAdmin } from '@/store/admin'
 import type { Menu } from '@/data/repo'
 import { useUi } from '@/store/ui'
 
 const UNDO_MS = 5000
+
+/** Notice bar icons (lucide-animated, play once as the notice appears) — all paper-colored; only `tone: 'error'` is red */
+const NOTICE_ICONS = { add: PlusAnim, pause: PauseAnim, resume: PlayAnim, undo: UndoAnim, lock: LockAnim }
+const ERROR_RED = '#FF5A3C'
+type Notice = {
+  key: number
+  title: string
+  sub?: string
+  icon: keyof typeof NOTICE_ICONS
+  tone?: 'error'
+  undo?: () => void
+  ms: number
+}
 
 /** The catalog is off-white paper with dark text — color comes only from each category's cover */
 const PAPER = '#F7F5F0'
@@ -55,6 +70,9 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
   const addM = useAddMenu()
   const updateM = useUpdateMenu()
   const removeM = useRemoveMenu()
+  const admin = useAdmin((s) => s.status === 'admin')
+  // the action changes the shared list for everyone (admin + a shared menu)
+  const forAll = (m?: Menu) => SHARED && admin && !m?.mine
 
   const [filter, setFilter] = useState<AlbumKey>('all')
   const [query, setQuery] = useState('')
@@ -66,14 +84,26 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
   const [undo, setUndo] = useState<Menu | null>(null)
   // Feedback for every action, shown as a bar inside the sheet (above the add field) — a page-level toast sits under the
   // modal overlay, so its "เลิกทำ" button couldn't be clicked while the library is open
-  const [notice, setNotice] = useState<{ key: number; text: string; undo?: () => void } | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
   const noticeT = useRef(0)
-  const say = (text: string, undo?: () => void, ms = 3200) => {
+  const say = ({ ms = 3200, ...n }: Omit<Notice, 'key' | 'ms'> & { ms?: number }) => {
     clearTimeout(noticeT.current)
-    setNotice({ key: Date.now(), text, undo })
+    setNotice({ key: Date.now(), ms, ...n })
     noticeT.current = window.setTimeout(() => setNotice(null), ms)
   }
+  const hush = () => {
+    clearTimeout(noticeT.current)
+    setNotice(null)
+  }
   useEffect(() => () => clearTimeout(noticeT.current), [])
+  // a non-admin account was just signed out of admin mode → say so in the sheet
+  const rejectedAt = useAdmin((s) => s.rejectedAt)
+  const seenReject = useRef(rejectedAt)
+  useEffect(() => {
+    if (rejectedAt === seenReject.current) return
+    seenReject.current = rejectedAt
+    say({ icon: 'lock', tone: 'error', title: 'บัญชีนี้ไม่มีสิทธิ์แอดมิน', sub: 'ออกจากระบบให้แล้ว', ms: 4000 })
+  }, [rejectedAt])
   const pending = useRef<Menu | null>(null)
   const undoT = useRef(0)
   const commit = useRef(removeM.mutate)
@@ -98,7 +128,7 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
     if (!name) return
     const cat = isAll ? draftCat : filter
     addM.add({ name: name.slice(0, 80), cat })
-    say(`เพิ่ม “${name.slice(0, 80)}” ใน${metaOf(cat).th}แล้ว`)
+    say({ icon: 'add', title: `เพิ่มเมนู${forAll() ? 'ให้ทุกคน' : ''}แล้ว`, sub: `“${name.slice(0, 80)}” ในหมวด${metaOf(cat).th}` })
     setDraft('')
     setQuery('')
   }
@@ -113,24 +143,37 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
       flush()
       setUndo(null)
     }, UNDO_MS)
-    say(`ลบ “${m.name}” แล้ว`, onUndo, UNDO_MS)
+    say({
+      icon: 'undo',
+      title: `ลบเมนู${forAll(m) ? 'สำหรับทุกคน' : ''}แล้ว`,
+      sub: `“${m.name}” · กดเลิกทำได้ใน ${UNDO_MS / 1000} วิ`,
+      undo: onUndo,
+      ms: UNDO_MS,
+    })
   }
 
   function onUndo() {
     clearTimeout(undoT.current)
+    const back = pending.current
     pending.current = null
     hiddenRef.current = null
     setUndo(null)
-    say('เอากลับมาแล้ว')
+    say({ icon: 'undo', title: 'เอากลับมาแล้ว', sub: back ? `“${back.name}”` : undefined })
   }
 
   const toggleMenu = (m: Menu) => {
     const next = !m.active
     updateM.mutate({ menu: m, patch: { active: next } })
     // latest action replaces the previous notice · undo = flip it back
-    say(next ? `เปิด “${m.name}” กลับเข้าวงสุ่มแล้ว` : `พัก “${m.name}” แล้ว · จะไม่ถูกสุ่ม`, () => {
-      updateM.mutate({ menu: { ...m, active: next }, patch: { active: !next } })
-      setNotice(null)
+    const all = forAll(m) ? 'สำหรับทุกคน' : ''
+    say({
+      icon: next ? 'resume' : 'pause',
+      title: next ? `เปิดกลับ${all}แล้ว` : `พัก${all}แล้ว`,
+      sub: next ? `“${m.name}” กลับเข้าวงสุ่ม` : `“${m.name}” จะไม่ถูกสุ่ม`,
+      undo: () => {
+        updateM.mutate({ menu: { ...m, active: next }, patch: { active: !next } })
+        hush()
+      },
     })
   }
 
@@ -152,7 +195,7 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
           <DialogTitle className="m-0 text-[22px] font-semibold">คลังเมนู</DialogTitle>
           <DialogDescription className="m-0 text-[13px] opacity-55">
             {menus.length} เมนู{pausedCount ? ` · พักไว้ ${pausedCount}` : ''}
-            {SHARED ? (
+            {SHARED && !admin ? (
               // shared menus come from the sheet (read-only) → only menus added on this device can be deleted
               <>
                 <span className="hint-touch"> · แตะเพื่อพัก · ปัดซ้ายเพื่อลบเมนูที่เพิ่มเอง</span>
@@ -176,6 +219,8 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
           </PressButton>
         </DialogClose>
       </div>
+
+      <AdminStrip />
 
       <div className="relative flex-none">
         <SearchIcon className="pointer-events-none absolute top-[13px] left-[15px] opacity-45" />
@@ -262,6 +307,7 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
                   swiped={swipedId === m.id}
                   othersSwiped={swipedId !== null && swipedId !== m.id}
                   onSwipe={(open) => setSwipedId(open ? m.id : null)}
+                  deletable={!SHARED || !!m.mine || admin}
                   onToggle={() => toggleMenu(m)}
                   onRemove={() => removeMenu(m)}
                 />
@@ -283,19 +329,58 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 6, scale: 0.98 }}
               transition={{ type: 'spring', stiffness: 520, damping: 36 }}
-              className="flex min-h-[46px] items-center justify-between gap-2.5 rounded-full py-1.5 pr-1.5 pl-4 text-sm shadow-[0_8px_20px_rgba(10,6,20,0.18)]"
+              className="relative flex min-h-[54px] items-center gap-2.5 overflow-hidden rounded-xl pt-[9px] pr-1.5 pb-[11px] pl-3 shadow-[0_10px_24px_rgba(10,6,20,0.22)]"
               style={{ background: INK, color: PAPER }}
             >
-              <span className="truncate">{notice.text}</span>
+              {(() => {
+                const Icon = NOTICE_ICONS[notice.icon]
+                const c = notice.tone === 'error' ? ERROR_RED : PAPER
+                return (
+                  // the ring pops in right after the card, then the icon inside plays its own motion
+                  <M.span
+                    aria-hidden
+                    initial={{ scale: 0.4, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 520, damping: 17, delay: 0.06 }}
+                    className="flex size-[34px] flex-none items-center justify-center rounded-full border-[1.5px]"
+                    style={{ color: c, borderColor: c + '55', background: c + '1f' }}
+                  >
+                    <Icon size={18} />
+                  </M.span>
+                )
+              })()}
+              <span className="flex min-w-0 flex-1 flex-col leading-[1.3]">
+                <span className="truncate text-[14px] font-semibold">{notice.title}</span>
+                {notice.sub && <span className="truncate text-xs opacity-60">{notice.sub}</span>}
+              </span>
               {notice.undo && (
                 <PressButton
                   type="button"
                   onClick={notice.undo}
-                  className="h-[34px] flex-none rounded-full border-0 bg-transparent px-3.5 text-sm font-semibold text-inherit underline underline-offset-4"
+                  className="h-[34px] flex-none rounded-lg border bg-transparent px-3 text-[13px] font-semibold text-inherit"
+                  style={{ borderColor: 'rgba(247,245,240,0.33)' }}
                 >
                   เลิกทำ
                 </PressButton>
               )}
+              <PressButton
+                type="button"
+                onClick={hush}
+                aria-label="ปิดข้อความ"
+                className="flex size-[34px] flex-none items-center justify-center rounded-full border-0 bg-transparent text-inherit opacity-50"
+              >
+                <CloseIcon size={15} strokeWidth={2.2} />
+              </PressButton>
+              {/* time left: shrinks along the bottom edge until the notice goes away (new notice = new key = restarts) */}
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px]" style={{ background: 'rgba(247,245,240,0.08)' }}>
+                <span
+                  className="notice-timer block h-full"
+                  style={{
+                    background: notice.tone === 'error' ? ERROR_RED : 'rgba(247,245,240,0.67)',
+                    animationDuration: `${notice.ms}ms`,
+                  }}
+                />
+              </span>
             </M.div>
           )}
         </AnimatePresence>
@@ -346,8 +431,64 @@ function Library({ hiddenRef }: { hiddenRef: MutableRefObject<string | null> }) 
   )
 }
 
-/** Shared menus come read-only from the Google Sheet; only menus added on this device (`mine`) can be deleted */
-const SHARED = repo.kind === 'sheets'
+/** Admin mode only (secret admin path, see store/admin.ts) — normal visitors never see it.
+ *  Signed-out → Google sign-in (popup; use normal Safari, not the home-screen app) · admin → can edit the shared list */
+function AdminStrip() {
+  const { status, email, signIn, signOut } = useAdmin()
+  if (status === 'off') return null
+  const text: Record<Exclude<typeof status, 'off'>, [string, string]> = {
+    loading: ['โหมดแอดมิน', 'กำลังโหลด…'],
+    'signed-out': ['โหมดแอดมิน', 'เข้าสู่ระบบเพื่อแก้เมนูกลาง'],
+    checking: ['โหมดแอดมิน', 'กำลังตรวจสิทธิ์…'],
+    admin: ['แอดมิน · แก้เมนูกลางได้', email ?? ''],
+    error: ['เข้าสู่ระบบไม่สำเร็จ', 'ลองใหม่อีกครั้ง'],
+  }
+  const [title, sub] = text[status]
+  const canSignIn = status === 'signed-out' || (status === 'error' && !email)
+  return (
+    <div className="flex flex-none items-center justify-between gap-3 rounded-2xl py-2 pr-2 pl-4" style={{ background: 'rgba(23,20,28,0.06)' }}>
+      <div className="flex min-w-0 flex-col">
+        <span className="text-[14px] font-semibold">{title}</span>
+        <span className="truncate text-xs opacity-55">{sub}</span>
+      </div>
+      {canSignIn ? (
+        <div className="flex flex-none items-center gap-1">
+          <PressButton
+            type="button"
+            onClick={signIn}
+            className="h-9 flex-none rounded-full border-0 px-4 text-[13px] font-semibold"
+            style={{ background: INK, color: PAPER }}
+          >
+            เข้าสู่ระบบด้วย Google
+          </PressButton>
+          {/* leave admin mode without signing in (otherwise the strip stays on this device) */}
+          <PressButton
+            type="button"
+            onClick={signOut}
+            aria-label="ปิดโหมดแอดมิน"
+            className="flex size-9 flex-none items-center justify-center rounded-full border-0 bg-transparent text-inherit opacity-55"
+          >
+            <CloseIcon size={14} />
+          </PressButton>
+        </div>
+      ) : (
+        status !== 'loading' &&
+        status !== 'checking' && (
+          <PressButton
+            type="button"
+            onClick={signOut}
+            className="h-9 flex-none rounded-full border-0 bg-transparent px-3 text-[13px] font-medium text-inherit underline underline-offset-4"
+          >
+            ออกจากระบบ
+          </PressButton>
+        )
+      )}
+    </div>
+  )
+}
+
+/** Shared menus come from Firestore: visitors can only delete menus added on their device (`mine`), admins can delete any */
+const SHARED = repo.kind === 'shared'
 
 /** Swipe distance that keeps the delete button open (px) */
 const REVEAL = 84
@@ -361,13 +502,13 @@ function TrackRow(props: {
   menu: Menu
   swiped: boolean
   othersSwiped: boolean
+  deletable: boolean
   onSwipe: (open: boolean) => void
   onToggle: () => void
   onRemove: () => void
 }) {
-  const { n, menu: m, swiped, othersSwiped, onSwipe, onToggle, onRemove } = props
+  const { n, menu: m, swiped, othersSwiped, deletable, onSwipe, onToggle, onRemove } = props
   const pending = isPending(m)
-  const deletable = !SHARED || !!m.mine
   const [drag, setDrag] = useState<number | null>(null)
   const g = useRef<{ x: number; y: number; base: number; dir: 'h' | 'v' | null; w: number } | null>(null)
   const moved = useRef(false)
@@ -507,7 +648,7 @@ function TrackRow(props: {
                 : { boxShadow: 'inset 0 0 0 1.5px rgba(23,20,28,0.22)' }
             }
           >
-            {m.active && <CheckIcon size={12} strokeWidth={3} />}
+            {m.active && <CheckIcon size={12} strokeWidth={3} animateIn />}
           </span>
         </button>
       </div>

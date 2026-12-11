@@ -1,6 +1,6 @@
 import { isCat } from '../albums'
 import { logPickLocally } from './local'
-import { fetchSharedMenus } from './sheets'
+import { newId, type SharedSource } from './shared-firestore'
 import type { Menu, MenuPatch, MenuRepo } from './types'
 
 const MINE_KEY = 'spin-eat-mine-v1'
@@ -35,19 +35,24 @@ function loadPaused(): Set<string> {
   return new Set(Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [])
 }
 
-/** Shared menus come read-only from the Google Sheet (edited only in the sheet, behind Google login).
- *  Everything a person does in the app stays on their device:
+/** Shared menus come from the backend (Firestore); only admins can change them (enforced by firestore.rules).
+ *  Everyone else's changes stay on their device:
  *  - menus they add (`mine: true`) → localStorage, can be paused / deleted
- *  - pausing a shared menu → only hides it from draws on this device; shared menus can't be deleted here */
+ *  - pausing a shared menu → only hides it from draws on this device; shared menus can't be deleted
+ *  Admin: adds go to the shared list, pause = for everyone, delete allowed */
 export class HybridMenuRepo implements MenuRepo {
-  readonly kind = 'sheets' as const
+  readonly kind = 'shared' as const
 
-  constructor(private readonly url: string) {}
+  constructor(
+    private readonly shared: SharedSource,
+    private readonly isAdmin: () => boolean,
+  ) {}
 
   async list() {
-    const shared = await fetchSharedMenus(this.url)
+    const shared = await this.shared.list()
+    if (this.isAdmin()) return [...shared, ...loadMine()]
     const paused = loadPaused()
-    // forget pauses for menus no longer in the sheet
+    // forget pauses for menus no longer in the shared list
     const ids = new Set(shared.map((m) => m.id))
     const kept = [...paused].filter((id) => ids.has(id))
     if (kept.length !== paused.size) write(PAUSED_KEY, kept)
@@ -55,14 +60,13 @@ export class HybridMenuRepo implements MenuRepo {
   }
 
   async add(input: { name: string; cat: Menu['cat'] }) {
-    const menu: Menu = {
-      id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name: input.name.trim(),
-      cat: input.cat,
-      active: true,
-      createdAt: new Date().toISOString(),
-      mine: true,
+    const base = { name: input.name.trim(), cat: input.cat, active: true, createdAt: new Date().toISOString() }
+    if (this.isAdmin()) {
+      const menu: Menu = { id: newId(), ...base }
+      await this.shared.add(menu)
+      return menu
     }
+    const menu: Menu = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...base, mine: true }
     write(MINE_KEY, [...loadMine(), menu])
     return menu
   }
@@ -73,8 +77,9 @@ export class HybridMenuRepo implements MenuRepo {
       write(MINE_KEY, mine.map((m) => (m.id === id ? { ...m, ...patch } : m)))
       return
     }
-    // shared menu: only pause / resume, on this device
-    if (patch.active === undefined) throw new Error('shared menus are edited in the sheet')
+    if (this.isAdmin()) return this.shared.patch(id, patch)
+    // visitor + shared menu: only pause / resume, on this device
+    if (patch.active === undefined) throw new Error('shared menus can only be edited by an admin')
     const paused = loadPaused()
     if (patch.active) paused.delete(id)
     else paused.add(id)
@@ -83,8 +88,9 @@ export class HybridMenuRepo implements MenuRepo {
 
   async remove(id: string) {
     const mine = loadMine()
-    if (!mine.some((m) => m.id === id)) throw new Error('shared menus are edited in the sheet')
-    write(MINE_KEY, mine.filter((m) => m.id !== id))
+    if (mine.some((m) => m.id === id)) return write(MINE_KEY, mine.filter((m) => m.id !== id))
+    if (this.isAdmin()) return this.shared.remove(id)
+    throw new Error('shared menus can only be deleted by an admin')
   }
 
   async recordPick(menu: Menu, by?: string) {

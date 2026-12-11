@@ -1,7 +1,7 @@
 import { useMenus } from '@/data/queries'
 import { setSoundEnabled } from '@/lib/audio'
 import { isBusy, useUi } from '@/store/ui'
-import { ListIcon, SoundOffIcon, SoundOnIcon } from './icons'
+import { ListIcon, SoundIcon } from './icons'
 import { PressButton } from '@/components/PressButton'
 
 /** Top-right buttons: sound on/off + menu library {n} — outline capsules on the album color */
@@ -29,7 +29,7 @@ export function HeaderActions({ showText }: { showText: boolean }) {
         aria-pressed={!soundOn}
         className={btn + ' flex size-9 items-center justify-center'}
       >
-        {soundOn ? <SoundOnIcon /> : <SoundOffIcon />}
+        <SoundIcon on={soundOn} />
       </PressButton>
       <PressButton
         type="button"

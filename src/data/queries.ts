@@ -1,6 +1,7 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Cat } from './albums'
+import { isAdminNow } from '@/store/admin'
 import { repo, type Menu, type MenuPatch } from './repo'
 
 export const menusKey = ['menus'] as const
@@ -106,7 +107,8 @@ export function useAddMenu() {
         cat: v.cat,
         active: v.active ?? true,
         createdAt: new Date().toISOString(),
-        ...(repo.kind === 'sheets' && { mine: true }),
+        // visitors' adds stay on the device; an admin's go to the shared list
+        ...(repo.kind === 'shared' && !isAdminNow() && { mine: true }),
       }
       const next = menus.slice()
       next.splice(v.index ?? next.length, 0, item)

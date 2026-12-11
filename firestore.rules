@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Spin & Eat — anyone can read the shared menu list; only admins can change it.
+// Admin = a document admins/{uid} exists. Create it by hand in the Firebase console
+// (Firestore → admins → document ID = your UID from Authentication → Users). No UID lives in this repo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // menus/shared = { items: { [id]: { name, cat, active, createdAt } } }
+    match /menus/shared {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items is map
+        && request.resource.data.items.size() <= 500;
+      allow delete: if false;
+    }
+
+    // Lets a signed-in user check whether they are an admin; nobody can write it from the app
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

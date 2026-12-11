@@ -31,3 +31,8 @@ Thumbs.db
 
 # Claude Code per-user settings (shared .claude/ files can still be committed)
 .claude/settings.local.json
+
+# Firebase emulator / CLI logs
+firebase-debug.log
+firestore-debug.log
+.firebase/

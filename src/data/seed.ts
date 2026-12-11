@@ -1,7 +1,7 @@
 import type { Cat } from './albums'
 import type { Menu } from './repo/types'
 
-/** Sample menus — same set as setup() in apps-script/Code.gs */
+/** Sample menus — also what the first admin sign-in writes to Firestore (shared-firestore.ts ensureSeeded) */
 export const SEED: Record<Cat, string[]> = {
   rice: ['กะเพราหมูสับไข่ดาว', 'ข้าวมันไก่', 'ข้าวผัดปู', 'ข้าวขาหมู', 'ข้าวหมูแดง', 'ข้าวไข่เจียวหมูสับ', 'ข้าวคลุกกะปิ', 'ข้าวหน้าเป็ด'],
   noodle: ['ผัดไทยกุ้งสด', 'ก๋วยเตี๋ยวเรือ', 'ผัดซีอิ๊วหมู', 'ราดหน้าหมูหมัก', 'บะหมี่เกี๊ยวหมูแดง', 'ขนมจีนน้ำยา', 'เย็นตาโฟ'],

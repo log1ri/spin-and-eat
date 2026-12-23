@@ -115,7 +115,9 @@ function AnimSvg({
       strokeLinecap="round"
       strokeLinejoin="round"
       className={[className, plays ? playClass : ''].filter(Boolean).join(' ') || undefined}
-      style={style}
+      // Clicks must land on the button, not the icon: a replay swaps this <svg> on pointerdown, and when the pressed
+      // element is gone by pointerup the browser fires no click (mouse only — the × did nothing when hit dead center)
+      style={{ pointerEvents: 'none', ...style }}
       initial="normal"
       animate={plays ? 'animate' : 'normal'}
       variants={variants}

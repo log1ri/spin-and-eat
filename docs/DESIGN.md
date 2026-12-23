@@ -1,7 +1,29 @@
-# Spin & Eat — Design (as built)
+<p align="center"><img src="images/cover-design.webp" width="132" alt=""></p>
 
-> This document describes look and behavior **as the code is now**. If it conflicts with `HANDOFF.md` (the original spec), this file wins.
-> Whenever the design changes, update this file too — especially "Design decisions".
+<h1 align="center">Design</h1>
+
+<p align="center">
+  How Spin &amp; Eat looks and moves, as built.<br>
+  <a href="../README.md">← Back to README</a>
+</p>
+
+<p align="center">
+  <a href="#1-principles">Principles</a> &nbsp;·&nbsp;
+  <a href="#2-color">Color</a> &nbsp;·&nbsp;
+  <a href="#3-type">Type</a> &nbsp;·&nbsp;
+  <a href="#4-components">Components</a> &nbsp;·&nbsp;
+  <a href="#5-screens">Screens</a> &nbsp;·&nbsp;
+  <a href="#6-motion">Motion</a> &nbsp;·&nbsp;
+  <a href="#7-iphone-safari-specifics">iPhone Safari</a> &nbsp;·&nbsp;
+  <a href="#8-design-decisions-dont-revert-without-discussing-first">Decisions</a>
+</p>
+
+<br>
+
+> [!NOTE]
+> This document describes the code **as it is now**. If it conflicts with `HANDOFF.md`, this file wins. Whenever the design changes, update it too, especially "Design decisions".
+
+<br>
 
 ## 1. Principles
 
@@ -11,41 +33,62 @@
 - Buttons are thin outlines or solid single color (`--ink`) on the album color; every screen speaks the same language
 - One main task per screen: pick an album → drop the needle → get a menu
 
+<br>
+
 ## 2. Color
 
 ### 2.1 Per-album colors (`src/data/albums.ts`)
 
+<p align="center">
+  <img src="images/records.webp" width="860" alt="The six album covers: everything, rice, noodles, soups and curries, Isan and salads, desserts">
+</p>
+
 | key | Name | `stage.bg` (full screen) | `stage.ink` (text/buttons) | Record label `color` | Cover text |
 |---|---|---|---|---|---|
-| `all` | รวมฮิต (All hits) | `#6A1FD1` | `#FFFFFF` | `#6A1FD1` | `#2A0F2E` (`sleeveInk`) |
-| `rice` | ข้าว (Rice) | `#22B357` | `#0B1F12` | `#22B357` | `#0B1F12` |
-| `noodle` | เส้น (Noodles) | `#FFC21A` | `#1A1405` | `#FFC21A` | `#1A1405` |
-| `soup` | ต้ม/แกง (Soup/Curry) | `#FF3DA8` | `#140A24` | `#7A1FE0` | `#FFFFFF` |
-| `isan` | อีสาน/ยำ (Isan/Salad) | `#FF4D1F` | `#140A24` | `#FF4D1F` | `#FFFFFF` (`sleeveInk`) |
-| `sweet` | ของหวาน (Dessert) | `#3D5AFE` | `#FFFFFF` | `#FF9A1F` | `#140A24` |
+| `all` | รวมฮิต (All hits) | <img src="https://placehold.co/14x14/6A1FD1/6A1FD1.png" alt="" width="14" height="14"> `#6A1FD1` | <img src="https://placehold.co/14x14/FFFFFF/FFFFFF.png" alt="" width="14" height="14"> `#FFFFFF` | <img src="https://placehold.co/14x14/6A1FD1/6A1FD1.png" alt="" width="14" height="14"> `#6A1FD1` | <img src="https://placehold.co/14x14/2A0F2E/2A0F2E.png" alt="" width="14" height="14"> `#2A0F2E` (`sleeveInk`) |
+| `rice` | ข้าว (Rice) | <img src="https://placehold.co/14x14/22B357/22B357.png" alt="" width="14" height="14"> `#22B357` | <img src="https://placehold.co/14x14/0B1F12/0B1F12.png" alt="" width="14" height="14"> `#0B1F12` | <img src="https://placehold.co/14x14/22B357/22B357.png" alt="" width="14" height="14"> `#22B357` | <img src="https://placehold.co/14x14/0B1F12/0B1F12.png" alt="" width="14" height="14"> `#0B1F12` |
+| `noodle` | เส้น (Noodles) | <img src="https://placehold.co/14x14/FFC21A/FFC21A.png" alt="" width="14" height="14"> `#FFC21A` | <img src="https://placehold.co/14x14/1A1405/1A1405.png" alt="" width="14" height="14"> `#1A1405` | <img src="https://placehold.co/14x14/FFC21A/FFC21A.png" alt="" width="14" height="14"> `#FFC21A` | <img src="https://placehold.co/14x14/1A1405/1A1405.png" alt="" width="14" height="14"> `#1A1405` |
+| `soup` | ต้ม/แกง (Soup/Curry) | <img src="https://placehold.co/14x14/FF3DA8/FF3DA8.png" alt="" width="14" height="14"> `#FF3DA8` | <img src="https://placehold.co/14x14/140A24/140A24.png" alt="" width="14" height="14"> `#140A24` | <img src="https://placehold.co/14x14/7A1FE0/7A1FE0.png" alt="" width="14" height="14"> `#7A1FE0` | <img src="https://placehold.co/14x14/FBE6DC/FBE6DC.png" alt="" width="14" height="14"> `#FBE6DC` (`sleeveInk`) |
+| `isan` | อีสาน/ยำ (Isan/Salad) | <img src="https://placehold.co/14x14/FF4D1F/FF4D1F.png" alt="" width="14" height="14"> `#FF4D1F` | <img src="https://placehold.co/14x14/140A24/140A24.png" alt="" width="14" height="14"> `#140A24` | <img src="https://placehold.co/14x14/FF4D1F/FF4D1F.png" alt="" width="14" height="14"> `#FF4D1F` | <img src="https://placehold.co/14x14/FFFFFF/FFFFFF.png" alt="" width="14" height="14"> `#FFFFFF` (`sleeveInk`) |
+| `sweet` | ของหวาน (Dessert) | <img src="https://placehold.co/14x14/3D5AFE/3D5AFE.png" alt="" width="14" height="14"> `#3D5AFE` | <img src="https://placehold.co/14x14/FFFFFF/FFFFFF.png" alt="" width="14" height="14"> `#FFFFFF` | <img src="https://placehold.co/14x14/FF9A1F/FF9A1F.png" alt="" width="14" height="14"> `#FF9A1F` | <img src="https://placehold.co/14x14/140A24/140A24.png" alt="" width="14" height="14"> `#140A24` |
 
 - Every component on a stage reads CSS vars `--stage` / `--ink` (set on each screen's root via the `on-stage` class)
 - Cover art (`art`) uses `%` sizes in gradients so small covers (22px chip) and large covers look the same
-  - Rice: rice terraces colored after a vector reference — open lime sky `#CDE07A`, dark green hill `#2E7A47`, mid green `#6BB25A`, light green `#A8D16C` (center), pale green bottom-left `#DCEBA8` (under the Thai title), green `#4F9E52` bottom-right front · front hills overlap back hills, terrace ridges are lighter bands than the hill, clipped with clipPath · no sun/misty mountains · (tried a forest-green screen `#2E7A47` to match the cover — user preferred the original bright green) · number badge `#2E7A47` (darkest cover color, same approach as the noodle cover) · dark green text
-  - Soup/Curry: 4 full-width arches stacked downward (after a 70s arch poster) on dark plum `#3B0F2E` — colors run from peach at the top down to deep pink `#FAD3C0 #F6A49E #EE7590 #DB4F86`, like the glow from a hot bowl · 4 layers not 5 so the bands read as shapes and don't repeat the noodle cover's 5-stripe rhythm · the bottom layer is the backdrop for the Thai title; don't go darker (`#B8286E` was too dark per the user) · cream text `#FBE6DC` · peach number badge `#FAD3C0` with plum digits (fields `badge` + `badgeInk`) · (tried: tom yum bowl — orange-red clashes with Isan; Japanese wave pattern — repeats noodle/rice; 3×3 circle grid — busy; big Bauhaus bowl on brown — looks like a target/dull; literal bowl/bubbles/spoon — not abstract; dark indigo background — not OK; cream background — repeats noodle; lavender/mint — user's runner-up)
-  - Isan/Salad: checkerboard rotated 45° (4 diamond cells per side — 5 was too dense on the large cover), each cell has a cross + 4 upright marks top/left/right/bottom — after a Thai fabric pattern poster the user sent (yellow cell + white / white cell + red) · single chili-red palette: cell `#C8202F` + `#E9606A` (`#F27A7A` too bright, fights the title) alternating with `#E0383F` + `#9E1222`, low-contrast pattern so the white text stands out · dark red number badge `#7A0E1A` · lesson: full-bleed patterns need controlled contrast or the title becomes unreadable · (tried: khit/mudmee/naga scales/woven rice basket repeats — small, dense, busy, didn't match other covers; single big shapes — giant khit/tung flag/chili-lime — didn't land; diamond grid mixing several patterns — user wanted one pattern full-bleed; yellow as in the reference — repeats noodle; single orange — blends into the screen; indigo/teal — harsh contrast, hard to read; blood red — close to the soup plum; black + orange — backup)
-  - All hits: Bo Sang umbrellas seen from above, overlapping on cream `#F5EAD8` (after pins of pink/teal umbrellas) — 3 large colored umbrellas (yellow top-right, green mid-left, pink bottom-right) + 2 medium fully visible ones (orange mid-right, red bottom-center), using muted versions of the 5 category colors: noodle `#EDB93A` soup `#DB5F8C` rice `#4F9E6A` isan `#C8453F` sweet `#EE8A34` (the exact stage colors are too loud on cream) · scalloped rim between 20 ribs, ribs lighter than the canopy, light center cap · 8 faded umbrellas (outline `#EADBCB` only — `#E2C9B4` was too dark and fought the text) as background, one per cream gap between colored umbrellas (11 was "busy" per the user; 16 like the pin — busier), and they're the only thing in the top-left title / bottom-left Thai title areas · text + number badge `#2A0F2E` · record label stays purple `#6A1FD1` with white text · (tried: lucky wheel/stacked records/geometric tiles/rainbow/confetti/5-color racing stripes on dark purple — looked like clip art; plain round umbrellas without faded ones — didn't land; 6 medium umbrellas in all 5 colors — user preferred big airy umbrellas; 3 big + small orange/red cut off by the edge — didn't read as all 5 categories; bright/mid colors — backup)
-  - Dessert: mango sticky rice — white coconut cream `#FFFFFF` dripping from the top edge (24%-high band + 7 round-tipped drips of different lengths) on ripe mango `#FF9A1F` · mango orange is complementary to the blue screen, so the cover pops · dark orange number badge `#A8400A` · dark text `#140A24` · don't use golden yellow `#FFB627` + cream coconut (cream + yellow belongs with the noodle cover) · (tried: giant thong yip flower/layered khanom chan/bua loi/wavy checkerboard/jelly mold — user liked the dripping cream most; giant mango slice/butterfly-pea sticky rice/scored mango/three-layer cream-mango-rice — went with the simple one; pink coconut — backup)
-  - Noodles: 5-color 70s retro ribbons (inner→outer `#F6D27A #F5A623 #F07B22 #D9461E #7B2D1A`) coming down from the top, looping like a "d" and running down, on cream `#F1E3C8` — drawn as an SVG data URI with `ribbonPath()` (offset curves of a center line so bands stay evenly spaced around the curve); the second pass overlaps the first with a cream underlay so the ribbons appear to pass through each other · the number badge here is brown `#7B2D1A` (field `badge`) instead of translucent black, which looked muddy grey on cream
+
+<details>
+<summary><b>How each cover was drawn, and what was tried</b></summary>
+
+<br>
+
+- Rice: rice terraces colored after a vector reference — open lime sky `#CDE07A`, dark green hill `#2E7A47`, mid green `#6BB25A`, light green `#A8D16C` (center), pale green bottom-left `#DCEBA8` (under the Thai title), green `#4F9E52` bottom-right front · front hills overlap back hills, terrace ridges are lighter bands than the hill, clipped with clipPath · no sun/misty mountains · (tried a forest-green screen `#2E7A47` to match the cover — user preferred the original bright green) · number badge `#2E7A47` (darkest cover color, same approach as the noodle cover) · dark green text
+
+- Soup/Curry: 4 full-width arches stacked downward (after a 70s arch poster) on dark plum `#3B0F2E` — colors run from peach at the top down to deep pink `#FAD3C0 #F6A49E #EE7590 #DB4F86`, like the glow from a hot bowl · 4 layers not 5 so the bands read as shapes and don't repeat the noodle cover's 5-stripe rhythm · the bottom layer is the backdrop for the Thai title; don't go darker (`#B8286E` was too dark per the user) · cream text `#FBE6DC` · peach number badge `#FAD3C0` with plum digits (fields `badge` + `badgeInk`) · (tried: tom yum bowl — orange-red clashes with Isan; Japanese wave pattern — repeats noodle/rice; 3×3 circle grid — busy; big Bauhaus bowl on brown — looks like a target/dull; literal bowl/bubbles/spoon — not abstract; dark indigo background — not OK; cream background — repeats noodle; lavender/mint — user's runner-up)
+
+- Isan/Salad: checkerboard rotated 45° (4 diamond cells per side — 5 was too dense on the large cover), each cell has a cross + 4 upright marks top/left/right/bottom — after a Thai fabric pattern poster the user sent (yellow cell + white / white cell + red) · single chili-red palette: cell `#C8202F` + `#E9606A` (`#F27A7A` too bright, fights the title) alternating with `#E0383F` + `#9E1222`, low-contrast pattern so the white text stands out · dark red number badge `#7A0E1A` · lesson: full-bleed patterns need controlled contrast or the title becomes unreadable · (tried: khit/mudmee/naga scales/woven rice basket repeats — small, dense, busy, didn't match other covers; single big shapes — giant khit/tung flag/chili-lime — didn't land; diamond grid mixing several patterns — user wanted one pattern full-bleed; yellow as in the reference — repeats noodle; single orange — blends into the screen; indigo/teal — harsh contrast, hard to read; blood red — close to the soup plum; black + orange — backup)
+
+- All hits: Bo Sang umbrellas seen from above, overlapping on cream `#F5EAD8` (after pins of pink/teal umbrellas) — 3 large colored umbrellas (yellow top-right, green mid-left, pink bottom-right) + 2 medium fully visible ones (orange mid-right, red bottom-center), using muted versions of the 5 category colors: noodle `#EDB93A` soup `#DB5F8C` rice `#4F9E6A` isan `#C8453F` sweet `#EE8A34` (the exact stage colors are too loud on cream) · scalloped rim between 20 ribs, ribs lighter than the canopy, light center cap · 8 faded umbrellas (outline `#EADBCB` only — `#E2C9B4` was too dark and fought the text) as background, one per cream gap between colored umbrellas (11 was "busy" per the user; 16 like the pin — busier), and they're the only thing in the top-left title / bottom-left Thai title areas · text + number badge `#2A0F2E` · record label stays purple `#6A1FD1` with white text · (tried: lucky wheel/stacked records/geometric tiles/rainbow/confetti/5-color racing stripes on dark purple — looked like clip art; plain round umbrellas without faded ones — didn't land; 6 medium umbrellas in all 5 colors — user preferred big airy umbrellas; 3 big + small orange/red cut off by the edge — didn't read as all 5 categories; bright/mid colors — backup)
+
+- Dessert: mango sticky rice — white coconut cream `#FFFFFF` dripping from the top edge (24%-high band + 7 round-tipped drips of different lengths) on ripe mango `#FF9A1F` · mango orange is complementary to the blue screen, so the cover pops · dark orange number badge `#A8400A` · dark text `#140A24` · don't use golden yellow `#FFB627` + cream coconut (cream + yellow belongs with the noodle cover) · (tried: giant thong yip flower/layered khanom chan/bua loi/wavy checkerboard/jelly mold — user liked the dripping cream most; giant mango slice/butterfly-pea sticky rice/scored mango/three-layer cream-mango-rice — went with the simple one; pink coconut — backup)
+
+- Noodles: 5-color 70s retro ribbons (inner→outer `#F6D27A #F5A623 #F07B22 #D9461E #7B2D1A`) coming down from the top, looping like a "d" and running down, on cream `#F1E3C8` — drawn as an SVG data URI with `ribbonPath()` (offset curves of a center line so bands stay evenly spaced around the curve); the second pass overlaps the first with a cream underlay so the ribbons appear to pass through each other · the number badge here is brown `#7B2D1A` (field `badge`) instead of translucent black, which looked muddy grey on cream
+
+</details>
 
 ### 2.2 Menu library (paper catalog)
 
 | Name | Value | Used for |
 |---|---|---|
-| `PAPER` | `#F7F5F0` | library sheet background |
-| `INK` | `#17141C` | text, selected chip, + button, notice bar |
+| `PAPER` | <img src="https://placehold.co/14x14/F7F5F0/F7F5F0.png" alt="" width="14" height="14"> `#F7F5F0` | library sheet background |
+| `INK` | <img src="https://placehold.co/14x14/17141C/17141C.png" alt="" width="14" height="14"> `#17141C` | text, selected chip, + button, notice bar |
 | field | `rgba(23,20,28,.06)` | search / add-menu fields (`.paper-field`) |
-| delete | `#E5484D` | row background while swiping left |
+| delete | <img src="https://placehold.co/14x14/E5484D/E5484D.png" alt="" width="14" height="14"> `#E5484D` | row background while swiping left |
 | overlay | `rgba(10,6,20,.38)` + blur 6px (mobile) / `.26` + blur 1.5px (desktop) | behind the library sheet |
 
 ### 2.3 Other
 - Turntable: off-white body `#eceaf0` (not the stage color), glossy black record with thin track rings, record label = `meta.color`
 - `@theme` in `index.css` only holds fonts — all colors come from the album (`--stage` / `--ink`) or library paper (`PAPER` / `INK`) · toasts use the paper colors
+
+<br>
 
 ## 3. Type
 
@@ -54,6 +97,8 @@
   - Long Thai titles shrink to fit with `min(size, fit cqw)`, counting only characters that take horizontal space (not upper/lower vowels or tone marks)
   - Pulled left by the first glyph's side bearing (measured with canvas `measureText`, e.g. "เ" ~0.09em, others ~0.04em) so the glyph edge aligns with the tagline and buttons
 - "Spin & Eat" header top-left 15px semibold (not mono)
+
+<br>
 
 ## 4. Components
 
@@ -70,6 +115,8 @@
 | `DialogSheet` | Radix Dialog as a bottom sheet (mobile) / right panel (desktop) | menu library |
 
 Disabled buttons fade; press = Motion `whileTap` spring (`PressButton`); all hover styles live in `@media (hover:hover)` so they don't stick on iPhone
+
+<br>
 
 ## 5. Screens
 
@@ -120,6 +167,8 @@ Disabled buttons fade; press = Motion `whileTap` spring (`PressButton`); all hov
   - Rows 48px on touch, 40px on mouse devices (`.lib-row`)
 - Closing the library → redraws the player's record from the latest library (excluding menus pending deletion)
 
+<br>
+
 ## 6. Motion
 
 | What | Values |
@@ -135,6 +184,8 @@ Disabled buttons fade; press = Motion `whileTap` spring (`PressButton`); all hov
 Sound (Web Audio, `lib/audio.ts`): `slide` record slide, `flick` cover flip, `needleDrop`, `tick` crossing a track, `song(key)` when a menu is picked — starts after the first tap (iOS)
 - Per-album songs, 3–5s, fully synthesized in code (no audio files/music API — licensing, needs network, iOS autoplay): all hits original lo-fi · rice pentatonic marimba · noodles 70s funk with saw bass + chord stabs + hi-hat · soup/curry slow pad chords + long melody · Isan khaen (drone + vibrato) + fast lai melody + ching/chap/drum · dessert music box · loudness per song RMS ~0.02–0.027 so they match · songs go through their own bus; `stopSong()` fades out immediately when the needle lifts / the album changes / leaving the screen
 
+<br>
+
 ## 7. iPhone Safari specifics
 
 - **Safari bar color** = `meta theme-color` + `html/body` background (set in `App.tsx` per album) · while the library is open use `mix(stage.bg, '#0A0614', .62)` to match the dimmed area, plus a solid `.sheet-statusbar` strip (color `--chrome`) under the clock bar, because Safari doesn't read colors from translucent layers
@@ -143,6 +194,8 @@ Sound (Web Audio, `lib/audio.ts`): `slide` record slide, `flick` cover flip, `ne
 - dev: `Cache-Control: no-store` + reload when restored from bfcache so you never see a stale page
 - Edges always use `env(safe-area-inset-*)`, heights use `dvh`
 - Meta tags: `format-detection telephone=no` (track times aren't turned into phone links), `apple-mobile-web-app-capable` + `black-translucent` status bar for home-screen launches
+
+<br>
 
 ## 8. Design decisions (don't revert without discussing first)
 
@@ -161,6 +214,8 @@ Sound (Web Audio, `lib/audio.ts`): `slide` record slide, `flick` cover flip, `ne
 | Desktop player = two columns, info left / turntable right | the phone column floated in a sea of color with a small turntable; mirroring the picker keeps the app consistent and the record flight short |
 | Sleeve record peeks 24px and is tinted with the stage color | pure black on the bright stage was the strongest contrast on the screen and stole focus from the cover; the record must stay visible since it's the signature |
 | Tonearm drop position only sets the start, result stays random | the user chose "needle wobbles to find a track" over "you get what you land on" |
+
+<br>
 
 ## Icons
 - All icons are **Lucide** shapes (24 grid, round caps), exported from `src/components/icons.tsx` under the app's own names

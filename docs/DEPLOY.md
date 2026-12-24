@@ -53,7 +53,7 @@ In Firebase, go to **Authentication → Settings → Authorized domains** and ad
 
 ### 6. Let Google find it (optional)
 
-Replace `spin-and-eat.log1ri.workers.dev` with your address in `index.html`, `public/robots.txt` and `public/sitemap.xml`. Then add the site in [Google Search Console](https://search.google.com/search-console) as a **URL prefix**, verify it, and submit `sitemap.xml`.
+Replace `spin-and-eat.log1ri.workers.dev` with your address in `index.html`, `public/robots.txt` and `public/sitemap.xml`. Then add the site in [Google Search Console](https://search.google.com/search-console) as a **URL prefix**, verify it with the **HTML tag** (replace the `google-site-verification` line in `index.html` with yours), and submit `sitemap.xml`.
 
 <br>
 

@@ -70,7 +70,9 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 
 ## Not yet tested on a real device
 
-- [ ] Safari bar color while the library is open (solid `.sheet-statusbar`) — does it match the dimmed area
+- [x] Live site on iPhone (2026-12-23): picker, player and library load with the 30 menus, layout and bar color fine on picker/player
+- [x] Desktop: a mouse click exactly on an animated icon (e.g. the library ×) did nothing — fixed with `pointer-events: none` on the icon (`animated-icons.tsx`)
+- [x] Safari bar color while the library is open — matches the dimmed area, confirmed on iPhone (2026-12-23). The strip was too thin for WebKit to count (now 12px) and `html/body` was sampled mid-fade (now instant on open/close)
 - [ ] Swipe-to-delete smoothness on iPhone
 - [ ] Dragging the tonearm with a finger on iPhone (only tested with a mouse in Chromium)
 - [ ] "กำลังหยิบแผ่น…" state with real Firestore (only tested with the emulator)

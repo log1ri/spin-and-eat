@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { ALBUMS, metaOf } from '@/data/albums'
 import { DiscFlight } from '@/components/DiscFlight'
 import { CrateView, isWideCrate } from '@/features/crate/CrateView'
@@ -32,13 +32,20 @@ export function App() {
   const chrome = manageOpen ? mix(stage.bg, SHEET_DIM, 0.62) : stage.bg
 
   // Make the mobile browser's status/URL bar the same color as the background
+  const lastStage = useRef(stage.bg)
   useEffect(() => {
+    // Album change: fade along with the stage (index.css) · library open/close: switch at once, otherwise Safari can
+    // sample the status bar color halfway through the fade and keep it
+    const transition = lastStage.current === stage.bg ? 'none' : ''
+    lastStage.current = stage.bg
+    document.documentElement.style.transition = transition
+    document.body.style.transition = transition
     document.documentElement.style.backgroundColor = chrome
     document.body.style.backgroundColor = chrome
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chrome)
     // The library overlay's top strip uses this color, opaque → Safari samples the solid color for the status bar (translucent colors come out wrong)
     document.documentElement.style.setProperty('--chrome', chrome)
-  }, [chrome])
+  }, [chrome, stage.bg])
 
   return (
     <div ref={ref} className="relative h-dvh w-full overflow-hidden text-white">

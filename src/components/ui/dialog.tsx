@@ -13,10 +13,10 @@ export const DialogSheet = forwardRef<
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="sheet-overlay fixed inset-0 z-50">
-      {/* Solid strip under the clock bar: Safari paints the status bar from the topmost element's opaque background-color (it skips the translucent overlay) */}
-      <div aria-hidden="true" className="sheet-statusbar" />
-    </DialogPrimitive.Overlay>
+    <DialogPrimitive.Overlay className="sheet-overlay fixed inset-0 z-50" />
+    {/* Solid strip under the clock bar: Safari takes the status bar color from the fixed element 4px below the top edge, and
+        gives up on the overlay (backdrop-filter). Outside the overlay so it is opaque from the first frame · height matters, see index.css */}
+    <div aria-hidden="true" className="sheet-statusbar pointer-events-none z-50" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(

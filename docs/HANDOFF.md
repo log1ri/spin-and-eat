@@ -6,7 +6,9 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 |---|---|
 | Look, colors, type, components, motion and design rationale | [`DESIGN.md`](DESIGN.md) |
 | What's done, what's open, next ideas | [`PROGRESS.md`](PROGRESS.md) |
-| Install, Firebase setup and deploy | [`../README.md`](../README.md) |
+| Overview and running locally | [`../README.md`](../README.md) |
+| Firebase setup, admin mode, security, testing | [`SETUP.md`](SETUP.md) |
+| Cloudflare Workers deploy | [`DEPLOY.md`](DEPLOY.md) |
 | This file | stack, code layout, randomizer mechanics, data |
 
 > History: the project started from the prototype `spin-and-eat-handoff/design/prototype.dc.html` (outside the repo, not committed), which had a dark-purple theme + horizontal coverflow.
@@ -24,7 +26,7 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 - **Radix** (shadcn/ui style): Dialog (menu library), Select · **sonner** — toasts
 - **Motion** (`motion/react`) — player entrance stagger (`components/Rise.tsx`) + tracklist ripple / sliding highlight · use `m.*` components (not `motion.*`): `<LazyMotion strict>` in `providers.tsx` loads `lib/motionFeatures.ts` (domMax) as a separate ~27KB gz chunk after first paint
 - Sound is synthesized with **Web Audio** (no library)
-- Deploy: **Cloudflare Pages** (static) · env: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (+ `VITE_FIREBASE_EMULATOR=1` for local tests)
+- Deploy: **Cloudflare Workers** static assets (`wrangler.jsonc`, SPA fallback; auto-deploy on push to `main`) · build env: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `ADMIN_PATH` (+ `VITE_FIREBASE_EMULATOR=1` for local tests)
 
 > Firebase web config is public by design; only `firestore.rules` protects data — anyone reads `menus/shared`, only admins (`admins/{uid}` exists) write it. Visitors' changes stay on their device
 
@@ -34,6 +36,7 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 
 ```
 firestore.rules · firebase.json  Firestore rules + emulator ports (firestore 8080, auth 9099)
+wrangler.jsonc                   Cloudflare Workers: serve dist/, unknown paths → index.html
 index.html                       boot script paints the background for the last album before the app loads
 src/
   main.tsx                       mount + (dev) reload when restored from bfcache
@@ -132,12 +135,24 @@ interface MenuRepo {
 - [x] `bun install && bun run dev` works out of the box without env
 - [x] Works at every size in section 4 with nothing overflowing/overlapping; bottom buttons stay on screen
 - [x] Add/pause/delete/undo work (optimistic)
-- [ ] Connect a real Firebase project — not created yet (README → Firebase setup)
+- [x] Real Firebase project connected (steps in SETUP.md → Firebase setup)
 - [x] Sound works after first tap, mute button, respects `prefers-reduced-motion`
 - [x] Real buttons, aria-labels on icon buttons, keyboard usable
-- [x] `bun run build` passes, README covers Firebase setup + deploy
+- [x] `bun run build` passes, SETUP.md / DEPLOY.md cover Firebase setup + deploy
 - [ ] Fully tested on a real iPhone (see PROGRESS)
 
 **Later:** realtime so everyone sees the record spin together (Supabase), budget/prices, avoid repeats across days
 
 - Icons: `lucide-react` + adapted lucide-animated icons (`src/components/animated-icons.tsx`) — see DESIGN.md "Icons"
+
+---
+
+## 7. Behavior worth knowing
+
+- **Randomizing happens entirely on the client**; the result is logged to the device's `localStorage` (last 50 picks; nothing in the app shows this history yet)
+- **Optimistic updates:** add/pause/delete show instantly, before Firestore or `localStorage` has confirmed; if one fails the change rolls back with a toast
+- **Deleting a menu** (swipe left on mobile / trash icon on desktop) hides it for 5 seconds before actually deleting. "เลิกทำ" (Undo) puts it back in place with the same id. Closing the library while waiting deletes immediately
+- The latest list is cached in `localStorage` so the app shows data instantly. Data refreshes when older than 30 seconds or when the tab regains focus
+  - With no cache yet (first visit / private mode) the album picker shows "กำลังหยิบแผ่น…" (fetching records…), and a "ลองใหม่" (Retry) button if loading fails
+- Sound starts after the first tap (iOS restriction). The speaker button top-right mutes. With the iPhone silent switch on there is no sound
+- With `prefers-reduced-motion` the record doesn't fly or spin, the EQ is static, and the needle goes straight to the track within ~1.2s

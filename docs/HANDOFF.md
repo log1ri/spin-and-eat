@@ -38,6 +38,7 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 firestore.rules · firebase.json  Firestore rules + emulator ports (firestore 8080, auth 9099)
 wrangler.jsonc                   Cloudflare Workers: serve dist/, unknown paths → index.html
 index.html                       search/share tags (canonical, og, JSON-LD) + first album's background before the app loads
+public/                          icons, og.jpg (link preview image), robots.txt, sitemap.xml
 src/
   main.tsx                       mount + (dev) reload when restored from bfcache
   app/App.tsx                    measure viewport → layout, pick crate/player screen, background + Safari bar color

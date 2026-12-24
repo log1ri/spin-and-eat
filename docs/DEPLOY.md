@@ -75,6 +75,8 @@ Replace `spin-and-eat.log1ri.workers.dev` with your address in `index.html`, `pu
 | `error code: 1042` | Turn on the **Production** `workers.dev` toggle under **Domains** |
 | `Infinite loop detected` (code 100324) | Delete `public/_redirects`. Workers rejects the rule `/* /index.html 200` |
 | Google sign-in fails | Check step 5 |
+| Pull request builds fail at `wrangler preview` | Keep `"previews": {}` in `wrangler.jsonc`. The live site is not affected |
+| Search Console can't fetch the sitemap | Common right after submitting. Open `/sitemap.xml` yourself; if it loads, wait a few days |
 | Changed a variable, nothing happened | Rebuild. Variables are only read at build time |
 
 <br>

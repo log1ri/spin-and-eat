@@ -1,6 +1,6 @@
 # Spin & Eat — Progress
 
-> Last updated: 2026-11-19 · update this file every time a task is finished
+> Last updated: 2026-12-24 · update this file every time a task is finished
 
 ## Goal
 
@@ -21,7 +21,7 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 - Rice cover: layered rice-terrace hills filling the cover (from a vector rice-terrace reference)
 - Soup cover: 4-layer arches peach→pink on plum + peach number badge (new field `badgeInk`) · Isan cover: diamond grid + 4 crosses per cell in a single chili-red palette · Sweet cover: mango sticky rice, white coconut cream dripping over ripe mango · All-hits cover: overlapping Bo Sang umbrellas on cream, umbrella colors from the 5 categories · all covers finished
 - "กำลังหยิบแผ่น…" (fetching records…) state on first visit + "ต่อคลังเมนูไม่ได้ / ลองใหม่" (can't reach library / retry)
-- Background color is correct from the first frame (script in `index.html`)
+- Background color is correct from the first frame (set in `index.html`)
 - Desktop: smaller arrow buttons (96→64px); top/bottom covers no longer overflow under the top-right buttons
 - Huge album title aligned flush with the tagline/buttons (compensates the first glyph's side bearing)
 - Layout refine (from a design review — refine, not redesign): desktop play buttons grouped with the title next to the cover; neighbor covers readable (blur 12→2px) as previews; first-run hint line; record slides out + spins on hover/press/play; shuffle icon wiggles; wordmark aligned with header buttons
@@ -68,26 +68,32 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 - Library notice redesigned from the user's references (Dribbble "Toast UI Components" + shadcn toast): dark card, icon ring, bold title + detail line, outlined "เลิกทำ", ×, time-left line along the bottom edge · near-monochrome (red only for errors)
 - All icons → Lucide (`lucide-react`) · animated ones adapted from lucide-animated (MIT) play on press / hover, notice icons on appear, the library tick only on the tapped row · main bundle +~1.3KB gzip
 
+**Live (December 2026)**
+- https://spin-and-eat.log1ri.workers.dev on Cloudflare Workers (static assets, `wrangler.jsonc`), auto-deploy on push to `main`. Pages is "legacy" in the dashboard, so Workers was used · `public/_redirects` removed (Workers rejects `/* /index.html 200`)
+- `"previews": {}` in `wrangler.jsonc`: pull requests are built with `wrangler preview`, which fails without that block
+- Real Firebase project (Firestore `asia-southeast3` Bangkok, rules published, Google sign-in, admin set up, live domain authorized) · 30 sample menus seeded · anonymous write → 403
+- Confirmed by the user on the live site: picker, player and library on iPhone · admin sign-in on iPhone Safari · a menu added by the admin shows on a second device · delete + undo
+- Fixed: Safari bar color with the library open (strip was too thin for WebKit, now 12px; `html/body` no longer fades on open/close) · mouse clicks exactly on an animated icon did nothing (`pointer-events: none` on the icon)
+- Every visit starts on รวมฮิต instead of the last album played
+- New README, setup guide and deploy guide
+
+**Google search + link previews (2026-12-24)**
+- Title and description with the words people search (กินอะไรดี, สุ่มเมนู, สุ่มอาหาร), canonical URL, JSON-LD, `robots.txt`, `sitemap.xml`, share image `public/og.jpg` (1200×630)
+- Google Search Console: site verified (keep the `google-site-verification` tag in `index.html`), `sitemap.xml` submitted
+
+## To check later
+
+- [ ] Search Console → Sitemap: showed "couldn't fetch" right after submitting, though the file is fine (200, valid XML). Look again around the end of December; if still red, remove it and submit again
+- [ ] Search Console → URL inspection: live test + request indexing for the home page
+- [ ] Around 2027-01-01: search `site:spin-and-eat.log1ri.workers.dev` to see if Google has the site
+
 ## Not yet tested on a real device
 
-- [x] Live site on iPhone (2026-12-23): picker, player and library load with the 30 menus, layout and bar color fine on picker/player
-- [x] Desktop: a mouse click exactly on an animated icon (e.g. the library ×) did nothing — fixed with `pointer-events: none` on the icon (`animated-icons.tsx`)
-- [x] Safari bar color while the library is open — matches the dimmed area, confirmed on iPhone (2026-12-23). The strip was too thin for WebKit to count (now 12px) and `html/body` was sampled mid-fade (now instant on open/close)
 - [ ] Swipe-to-delete smoothness on iPhone
 - [ ] Dragging the tonearm with a finger on iPhone (only tested with a mouse in Chromium)
 - [ ] "กำลังหยิบแผ่น…" state with real Firestore (only tested with the emulator)
-- [x] Real Firebase project connected (Firestore `asia-southeast3` Bangkok, rules published, Google sign-in, admin set up) — 30 sample menus seeded, anonymous write → 403 (2026-12-11)
-- [x] Commit `feat/firebase` (local, not pushed)
-- [x] Deployed to Cloudflare Workers (static assets, `wrangler.jsonc`) — `https://spin-and-eat.log1ri.workers.dev`, auto-deploy on push to `main` (2026-12-11)
-  - Pages is now "legacy" in the dashboard, so Workers was used instead · `public/_redirects` removed (Workers rejects `/* /index.html 200`)
-- [x] Add `spin-and-eat.log1ri.workers.dev` to Firebase Authorized domains (needed for admin sign-in on the live site)
-- [ ] Remove the old Vercel project once the iPhone checks pass
-- [x] Google sign-in popup on iPhone Safari (secret admin path), admin add seen on a second device, delete + undo (2026-12-24, live site)
 - [ ] Icon animations on iPhone (press-triggered; only tested in Chromium)
 - [ ] iPhone: own menus / pauses after Safari's ~7-day storage cleanup (home-screen app should keep them)
-- [x] Search + share tags: title, canonical, `og:url` / `og:image` (`public/og.jpg`), JSON-LD, `robots.txt`, `sitemap.xml` (2026-12-24)
-- [ ] Google Search Console (verification tag is in `index.html`): press Verify, submit `sitemap.xml`, request indexing
-- [x] Every visit starts on รวมฮิต instead of the last album played (2026-12-24)
 - [ ] Add to iPhone home screen: translucent status bar (`black-translucent`) doesn't cover content
 - [ ] Motion on iPhone: tracklist ripple + sliding highlight smooth on a real phone (only tested in Chromium)
 - [ ] Press feedback on iPhone: buttons now use Motion whileTap (should work); the center cover still uses CSS `:active` record slide — Safari needs a touch listener for `:active`; the stack has pointer handlers so it should fire
@@ -107,5 +113,7 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 
 ## Tech debt
 
-- Album colors in `index.html` (boot script) duplicate `albums.ts` — color changes must be made in 2 places
+- The first album's color is repeated in `index.html` (`theme-color` + page background) — change it in `albums.ts` too
+- The site address is written out in `index.html`, `robots.txt` and `sitemap.xml` — change all three if the domain changes
+- No Prettier config in the repo, so editors format differently (planned: `.prettierrc` + one formatting commit)
 - No automated tests yet (tested with throwaway Playwright scripts)

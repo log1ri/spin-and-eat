@@ -189,7 +189,7 @@ Sound (Web Audio, `lib/audio.ts`): `slide` record slide, `flick` cover flip, `ne
 ## 7. iPhone Safari specifics
 
 - **Safari bar color** = `meta theme-color` + `html/body` background (set in `App.tsx` per album) · while the library is open use `mix(stage.bg, '#0A0614', .62)` to match the dimmed area, plus a solid `.sheet-statusbar` strip (color `--chrome`) under the clock bar, because Safari doesn't read colors from translucent layers · the strip sits next to the overlay (not inside, or it fades in with it) and is 12px tall: WebKit samples 4px from the top and ignores boxes ≤10px · `html/body` switch color without a fade when the library opens/closes (they only fade on album change)
-- **Color on launch**: a short script in `index.html` reads the last album from `localStorage` and paints the background/theme-color before the app loads (color values duplicate `albums.ts`; change both)
+- **Launch**: always starts on รวมฮิต (the last album is not remembered, user's choice 2026-12-24) · `index.html` paints its color before the app loads (repeats `stage.bg` of `all` in `albums.ts`; change both)
 - **Returning after a long time in another app**: viewport is re-measured every time (`hooks/watchSize.ts`: resize, pageshow, focus, visibilitychange, visualViewport) — don't add a `useEffect` cleanup that disconnects the observer (StrictMode makes the observer detach)
 - dev: `Cache-Control: no-store` + reload when restored from bfcache so you never see a stale page
 - Edges always use `env(safe-area-inset-*)`, heights use `dvh`

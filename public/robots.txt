@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://spin-and-eat.log1ri.workers.dev/sitemap.xml

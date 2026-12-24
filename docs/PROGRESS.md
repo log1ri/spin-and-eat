@@ -79,13 +79,11 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 
 **Google search + link previews (2026-12-24)**
 - Title and description with the words people search (กินอะไรดี, สุ่มเมนู, สุ่มอาหาร), canonical URL, JSON-LD, `robots.txt`, `sitemap.xml`, share image `public/og.jpg` (1200×630)
-- Google Search Console: site verified (keep the `google-site-verification` tag in `index.html`), `sitemap.xml` submitted
+- Google Search Console: site verified (keep the `google-site-verification` tag in `index.html`), `sitemap.xml` submitted · the home page is indexed ("URL is on Google", 2026-12-24)
 
 ## To check later
 
 - [ ] Search Console → Sitemap: showed "couldn't fetch" right after submitting, though the file is fine (200, valid XML). Look again around the end of December; if still red, remove it and submit again
-- [ ] Search Console → URL inspection: live test + request indexing for the home page
-- [ ] Around 2027-01-01: search `site:spin-and-eat.log1ri.workers.dev` to see if Google has the site
 
 ## Not yet tested on a real device
 

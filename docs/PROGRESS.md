@@ -83,6 +83,7 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 
 ## To check later
 
+- [ ] Google results: `site:spin-and-eat.log1ri.workers.dev` still found nothing on 2026-12-24, hours after Search Console said "URL is on Google". Try again around 2026-12-27; if still nothing by 2026-12-31, look at URL inspection again
 - [ ] Search Console → Sitemap: showed "couldn't fetch" right after submitting, though the file is fine (200, valid XML). Look again around the end of December; if still red, remove it and submit again
 
 ## Not yet tested on a real device

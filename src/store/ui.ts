@@ -37,7 +37,7 @@ interface UiState {
   /** Record is sliding out of its sleeve */
   chosen: boolean
   flipping: boolean
-  /** Album selected for playing (persisted) */
+  /** Album selected for playing (not persisted: every visit starts on the mix, `all`) */
   cat: AlbumKey
 
   phase: Phase
@@ -102,12 +102,11 @@ export const useUi = create<UiState>()(
     {
       name: 'spin-eat-ui-v1',
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ cat: s.cat, soundOn: s.soundOn, played: s.played }),
-      // On launch, the last album's cover is centered in the stack
+      partialize: (s) => ({ soundOn: s.soundOn, played: s.played }),
+      // Take only these two: older versions also saved `cat` (the last album), which must not come back
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<UiState>
-        const cat = ALBUMS.some((a) => a.key === p.cat) ? (p.cat as AlbumKey) : current.cat
-        return { ...current, ...p, cat, crateIdx: albumIndex(cat) }
+        const { soundOn = current.soundOn, played = current.played } = (persisted ?? {}) as Partial<UiState>
+        return { ...current, soundOn, played }
       },
     },
   ),

@@ -21,7 +21,7 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 - **Bun** + **Vite 8** + **React 18** (StrictMode) + **TypeScript strict**
 - **Tailwind CSS v4** (`@theme`, arbitrary values, `cqw`) — general layout
   - The turntable (`styles/turntable.css`) and the cover stack / buttons on colored stages (`styles/crate.css`) use separate CSS because of fine positioning
-- **Zustand** (+`persist`: last album `cat`, sound on/off) — UI state
+- **Zustand** (+`persist`: sound on/off, has played once) — UI state
 - **TanStack Query** — menu data (cache, retry, optimistic updates)
 - **Radix** (shadcn/ui style): Dialog (menu library), Select · **sonner** — toasts
 - **Motion** (`motion/react`) — player entrance stagger (`components/Rise.tsx`) + tracklist ripple / sliding highlight · use `m.*` components (not `motion.*`): `<LazyMotion strict>` in `providers.tsx` loads `lib/motionFeatures.ts` (domMax) as a separate ~27KB gz chunk after first paint
@@ -37,7 +37,7 @@ A mobile web app for **picking what to eat with a vinyl-record theme**, shared b
 ```
 firestore.rules · firebase.json  Firestore rules + emulator ports (firestore 8080, auth 9099)
 wrangler.jsonc                   Cloudflare Workers: serve dist/, unknown paths → index.html
-index.html                       boot script paints the background for the last album before the app loads
+index.html                       search/share tags (canonical, og, JSON-LD) + first album's background before the app loads
 src/
   main.tsx                       mount + (dev) reload when restored from bfcache
   app/App.tsx                    measure viewport → layout, pick crate/player screen, background + Safari bar color

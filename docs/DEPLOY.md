@@ -51,6 +51,10 @@ https://spin-and-eat.<account-subdomain>.workers.dev
 
 In Firebase, go to **Authentication → Settings → Authorized domains** and add the address above **without** `https://`. Only the admin needs this, but sign-in fails without it.
 
+### 6. Let Google find it (optional)
+
+Replace `spin-and-eat.log1ri.workers.dev` with your address in `index.html`, `public/robots.txt` and `public/sitemap.xml`. Then add the site in [Google Search Console](https://search.google.com/search-console) as a **URL prefix**, verify it, and submit `sitemap.xml`.
+
 <br>
 
 ## After the first deploy

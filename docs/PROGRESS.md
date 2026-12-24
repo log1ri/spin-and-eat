@@ -80,12 +80,14 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 - [x] Commit `feat/firebase` (local, not pushed)
 - [x] Deployed to Cloudflare Workers (static assets, `wrangler.jsonc`) — `https://spin-and-eat.log1ri.workers.dev`, auto-deploy on push to `main` (2026-12-11)
   - Pages is now "legacy" in the dashboard, so Workers was used instead · `public/_redirects` removed (Workers rejects `/* /index.html 200`)
-- [ ] Add `spin-and-eat.log1ri.workers.dev` to Firebase Authorized domains (needed for admin sign-in on the live site)
+- [x] Add `spin-and-eat.log1ri.workers.dev` to Firebase Authorized domains (needed for admin sign-in on the live site)
 - [ ] Remove the old Vercel project once the iPhone checks pass
-- [ ] Google sign-in popup on iPhone Safari (secret admin path) — only tested with the emulator in Chromium
+- [x] Google sign-in popup on iPhone Safari (secret admin path), admin add seen on a second device, delete + undo (2026-12-24, live site)
 - [ ] Icon animations on iPhone (press-triggered; only tested in Chromium)
 - [ ] iPhone: own menus / pauses after Safari's ~7-day storage cleanup (home-screen app should keep them)
-- [ ] Add `og:url` + `og:image` (absolute URL, 1200×630 image) in `index.html`
+- [x] Search + share tags: title, canonical, `og:url` / `og:image` (`public/og.jpg`), JSON-LD, `robots.txt`, `sitemap.xml` (2026-12-24)
+- [ ] Google Search Console: verify the site, submit `sitemap.xml`, request indexing
+- [x] Every visit starts on รวมฮิต instead of the last album played (2026-12-24)
 - [ ] Add to iPhone home screen: translucent status bar (`black-translucent`) doesn't cover content
 - [ ] Motion on iPhone: tracklist ripple + sliding highlight smooth on a real phone (only tested in Chromium)
 - [ ] Press feedback on iPhone: buttons now use Motion whileTap (should work); the center cover still uses CSS `:active` record slide — Safari needs a touch listener for `:active`; the stack has pointer handlers so it should fire

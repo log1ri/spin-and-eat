@@ -86,7 +86,7 @@ It must feel smooth, look good, and be instantly understandable on iPhone Safari
 - [ ] Icon animations on iPhone (press-triggered; only tested in Chromium)
 - [ ] iPhone: own menus / pauses after Safari's ~7-day storage cleanup (home-screen app should keep them)
 - [x] Search + share tags: title, canonical, `og:url` / `og:image` (`public/og.jpg`), JSON-LD, `robots.txt`, `sitemap.xml` (2026-12-24)
-- [ ] Google Search Console: verify the site, submit `sitemap.xml`, request indexing
+- [ ] Google Search Console (verification tag is in `index.html`): press Verify, submit `sitemap.xml`, request indexing
 - [x] Every visit starts on รวมฮิต instead of the last album played (2026-12-24)
 - [ ] Add to iPhone home screen: translucent status bar (`black-translucent`) doesn't cover content
 - [ ] Motion on iPhone: tracklist ripple + sliding highlight smooth on a real phone (only tested in Chromium)
